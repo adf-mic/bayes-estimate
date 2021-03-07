@@ -7,3 +7,4 @@ pub mod information;
 pub mod information_root;
 #[cfg(feature = "std")]
 pub mod sir;
+pub mod sir_slice;
