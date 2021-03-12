@@ -37,6 +37,7 @@ use rand_distr::{Distribution, StandardNormal};
 
 use crate::models::{Estimator, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
+use crate::matrix::disjoint_columns;
 
 /// Sample state using a matrix column slice.
 ///
@@ -114,7 +115,7 @@ where
     {
         let mut wi = self.w.iter_mut();
         for si in 0..self.s.ncols() {
-            let ssi = self.s.column_mut(si);
+            let ssi = &self.s.column_mut(si);
             let w = wi.next().unwrap();
             *w *= l(&ssi);
         }
@@ -157,14 +158,14 @@ where
     fn live_samples(s: &mut Samples<N, D>, resamples: &Resamples)
     {
         // reverse_copy_if live
-        let mut si = s.len();
+        let mut si = s.ncols();
         let mut livei = si;
         for pr in resamples.iter().rev() {
             si -= 1;
             if *pr > 0 {
                 livei -= 1;
-                let ssi = &s.column(si).clone_owned();
-                s.column_mut(livei).copy_from(ssi);
+                let mut cc = disjoint_columns(s, livei, si);
+                cc.0.copy_from(&cc.1);
             }
         }
         assert!(si == 0);
@@ -174,8 +175,10 @@ where
             let mut res = *pr;
             if res > 0 {
                 loop {
-                    let sslivei = &s.column(livei).clone_owned();
-                    s.column_mut(si).copy_from(sslivei);
+                    if si != livei {
+                        let mut cc = disjoint_columns(s, si, livei);
+                        cc.0.copy_from(&cc.1);
+                    }
                     si += 1;
                     res -= 1;
                     if res == 0 { break; }
@@ -183,8 +186,8 @@ where
                 livei += 1;
             }
         }
-        assert!(si == s.len());
-        assert!(livei == s.len());
+        assert!(si == s.ncols());
+        assert!(livei == s.ncols());
     }
 }
 
@@ -199,7 +202,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for SliceSampleState<N, D>
         for si in 0..self.s.ncols() {
             x += self.s.column(si);
         }
-        x /= N::from_usize(self.s.len()).unwrap();
+        x /= N::from_usize(self.s.ncols()).unwrap();
 
         Ok(x)
     }
@@ -222,7 +225,7 @@ where
     let x_dim = s.data.shape().0;
     let x_size = x_dim.value();
     // Scale sigma by constant and state dimensions
-    let sigma_scale = k * f32::pow(s.len() as f32, -1f32/(x_size as f32));
+    let sigma_scale = k * f32::pow(s.ncols() as f32, -1f32/(x_size as f32));
 
     // Find min and max state dimension in all states
     let mut xmin = s.column(0).clone_owned();
@@ -284,7 +287,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SliceSampleState<N, D>
             let sxt = sx.transpose();
             xx += sx * sxt;
         }
-        xx /= N::from_usize(self.s.len()).unwrap();
+        xx /= N::from_usize(self.s.ncols()).unwrap();
 
         Ok(KalmanState { x, X: xx })
     }

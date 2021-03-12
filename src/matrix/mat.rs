@@ -4,7 +4,9 @@ use na::{
     Vector,
 };
 use nalgebra as na;
-use nalgebra::constraint::{DimEq, ShapeConstraint};
+use na::constraint::{DimEq, ShapeConstraint};
+use na::{SliceStorage, SliceStorageMut, U1, MatrixSlice};
+use na::storage::{RStride, CStride};
 
 pub type MatrixUDU<N, D> = MatrixN<N, D>;
 
@@ -16,7 +18,7 @@ pub fn quadform_tr<N: RealField, D1, S, R3, C3, S3, D4, S4>(
     alpha: N,
     lhs: &Matrix<N, R3, C3, S3>,
     mid: &Vector<N, D4, S4>,
-    beta: N,
+    beta: N
 ) where
     D1: Dim,
     S: StorageMut<N, D1, D1>,
@@ -62,6 +64,23 @@ pub fn copy_from<N, R1, C1, SB1, R2, C2, SB2>(
         for i in 0..this.nrows() {
             this[(i, j)] = other[(i, j)];
         }
+    }
+}
+
+pub fn disjoint_columns<N: RealField, R: Dim, C: Dim>(m: &mut MatrixMN<N, R, C>, col1: usize, col2: usize) ->
+    (Matrix<N, R, U1, SliceStorageMut<N, R, U1, U1, U1>>, MatrixSlice<N, R, U1, RStride<N, R, C>, CStride<N, R, C>>)
+    where DefaultAllocator: Allocator<N, R, C>
+{
+    assert!(col1 != col2, "columns not disjoint");
+    let col_shape = (m.data.shape().0, U1);
+
+    unsafe {
+        let col_start_ptr = m.data.ptr_mut().offset((col1 * m.nrows()) as isize);
+        let data1 = SliceStorageMut::<N,_,U1,_,_>::from_raw_parts(col_start_ptr, col_shape, (U1, U1));
+        let col_slice1= Matrix::<N,R,U1,_>::from_data_statically_unchecked(data1);
+        let data2 = SliceStorage::new_unchecked(&m.data, (0, col2), col_shape);
+        let col_slice2= Matrix::<N,R,U1,_>::from_data_statically_unchecked(data2);
+        (col_slice1, col_slice2)
     }
 }
 

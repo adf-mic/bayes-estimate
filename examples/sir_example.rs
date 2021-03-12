@@ -10,6 +10,7 @@ use rand::{Rng, RngCore};
 use bayes_estimate::estimators::sir;
 use bayes_estimate::models::Estimator;
 use sir::SampleState;
+use std::time::Instant;
 
 fn main() {
     // We need random numbers
@@ -20,12 +21,14 @@ fn main() {
     // Setup the initial position to be in a box 1000 by 1000
     let range1000 = rand_distr::Uniform::new(0., 1000.);
     let mut samples: sir::Samples<N, U2> = vec!();
-    for _i in 0..10000000 {
+    for _i in 0..10000 {
         samples.push(Vector2::new(rng.sample(range1000), rng.sample(range1000)))
     }
     // Assume any position in the box is initialy equally likely
     let mut estimate = SampleState::new_equal_likelihood(samples, Box::new(rng));
+    println!("{}", estimate.state().unwrap());
 
+    let start = Instant::now();
     // We make an observation that we appear to be in a circle 50 wide, positioned at 100,100
     let circle_at_100 = |state: &Vector2<N>| {
         let dist2: N = (state[0] - 100.).pow(2) + (state[1] - 100.).pow(2);
@@ -38,6 +41,8 @@ fn main() {
         sir::roughen_minmax(s, 1., rng)
     };
     estimate.update_resample(&mut sir::standard_resampler, &mut roughener).unwrap();
+
+    println!("Observation took: {:?}", start.elapsed());
     println!("{}", estimate.state().unwrap());
 
     // Now we have moved, with some uncertainty
