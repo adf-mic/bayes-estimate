@@ -9,7 +9,7 @@ use rand::{Rng, RngCore};
 
 use bayes_estimate::estimators::{sir, sir_slice};
 use bayes_estimate::models::Estimator;
-use sir_slice::SliceSampleState;
+use sir_slice::SampleState;
 use nalgebra::{Dynamic, MatrixSliceMut, U1};
 use nalgebra::storage::{RStride, CStride};
 use std::time::Instant;
@@ -22,12 +22,12 @@ fn main() {
 
     // Setup the initial position to be in a box 1000 by 1000
     let range1000 = rand_distr::Uniform::new(0., 1000.);
-    let mut samples = sir_slice::Samples::<f64, U2>::zeros_generic(U2, Dynamic::new(10000));
+    let mut samples = sir_slice::Samples::<f64, U2>::zeros_generic(U2, Dynamic::new(100000));
     for si in 0..samples.ncols() {
         samples.column_mut(si).copy_from(&Vector2::new(rng.sample(range1000), rng.sample(range1000)));
     }
     // Assume any position in the box is initialy equally likely
-    let mut estimate = SliceSampleState::new_equal_likelihood(samples, Box::new(rng));
+    let mut estimate = SampleState::new_equal_likelihood(samples, Box::new(rng));
     println!("{}", estimate.state().unwrap());
 
     let start = Instant::now();

@@ -1,12 +1,13 @@
-use na::storage::{Storage, StorageMut};
+#![allow(dead_code)]
+
 use na::{
-    allocator::Allocator, DefaultAllocator, Dim, Matrix, MatrixN, MatrixMN, RealField, Scalar, SquareMatrix,
+    allocator::Allocator, DefaultAllocator, Dim, Matrix, MatrixMN, MatrixN, RealField, Scalar, SquareMatrix,
     Vector,
 };
-use nalgebra as na;
+use na::{MatrixSliceMut, SliceStorageMut, U1};
 use na::constraint::{DimEq, ShapeConstraint};
-use na::{SliceStorage, SliceStorageMut, U1, MatrixSlice};
-use na::storage::{RStride, CStride};
+use na::storage::{Storage, StorageMut};
+use nalgebra as na;
 
 pub type MatrixUDU<N, D> = MatrixN<N, D>;
 
@@ -67,20 +68,39 @@ pub fn copy_from<N, R1, C1, SB1, R2, C2, SB2>(
     }
 }
 
-pub fn disjoint_columns<N: RealField, R: Dim, C: Dim>(m: &mut MatrixMN<N, R, C>, col1: usize, col2: usize) ->
-    (Matrix<N, R, U1, SliceStorageMut<N, R, U1, U1, U1>>, MatrixSlice<N, R, U1, RStride<N, R, C>, CStride<N, R, C>>)
-    where DefaultAllocator: Allocator<N, R, C>
+/// Create two mutable column slices to a Matrix.
+///
+/// This is safe when the columns are disjoint and the Matix has StorageMut, in this case the Matrix elements
+/// refered to by the two columns must be disjoint.
+pub fn disjoint_columns<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, col1: usize, col2: usize) ->
+(Matrix<N, R, U1, SliceStorageMut<N, R, U1, U1, U1>>, MatrixSliceMut<N, R, U1, S::RStride, S::CStride>)
 {
     assert!(col1 != col2, "columns not disjoint");
     let col_shape = (m.data.shape().0, U1);
 
     unsafe {
-        let col_start_ptr = m.data.ptr_mut().offset((col1 * m.nrows()) as isize);
-        let data1 = SliceStorageMut::<N,_,U1,_,_>::from_raw_parts(col_start_ptr, col_shape, (U1, U1));
-        let col_slice1= Matrix::<N,R,U1,_>::from_data_statically_unchecked(data1);
-        let data2 = SliceStorage::new_unchecked(&m.data, (0, col2), col_shape);
-        let col_slice2= Matrix::<N,R,U1,_>::from_data_statically_unchecked(data2);
-        (col_slice1, col_slice2)
+        let col_start_ptr = m.as_mut_ptr().offset((col1 * m.nrows()) as isize);
+        let data1 = SliceStorageMut::from_raw_parts(col_start_ptr, col_shape, (U1, U1));
+        let col_slice1 = Matrix::from_data_statically_unchecked(data1);
+        (col_slice1, m.column_mut(col2))
+    }
+}
+
+/// Create two mutable row slices to a Matrix.
+///
+/// This is safe when the rows are disjoint and the Matix has StorageMut, in this case the Matrix elements
+/// refered to by the two rows must be disjoint.
+pub fn disjoint_rows<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, row1: usize, row2: usize) ->
+(Matrix<N, U1, C, SliceStorageMut<N, U1, C, U1, R>>, MatrixSliceMut<N, U1, C, S::RStride, S::CStride>)
+{
+    assert!(row1 != row2, "rows not disjoint");
+    let row_shape = (U1, m.data.shape().1);
+
+    unsafe {
+        let col_start_ptr = m.as_mut_ptr();
+        let data1 = SliceStorageMut::from_raw_parts(col_start_ptr, row_shape, (U1, m.data.shape().0));
+        let row_slice1 = Matrix::from_data_statically_unchecked(data1);
+        (row_slice1, m.row_mut(row2))
     }
 }
 

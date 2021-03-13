@@ -52,12 +52,9 @@ fn test_unscented_u2() {
 
 #[test]
 fn test_sir_u2() {
-    let mut s = Vec::with_capacity(10000);
-    for _i in 0..10000 {
-        s.push(VectorN::<f64, U2>::zeros());
-    }
+    let samples= vec![VectorN::<f64, U2>::zeros(); 10000];
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
-    test_estimator(&mut sir::SampleState::new_equal_likelihood(s, Box::new(rng)));
+    test_estimator(&mut sir::SampleState::new_equal_likelihood(samples, Box::new(rng)));
 }
 
 
@@ -88,12 +85,9 @@ fn test_unscented_dynamic() {
 
 #[test]
 fn test_sir_dynamic() {
-    let mut s = Vec::with_capacity(10000);
-    for _i in 0..10000 {
-        s.push(DVector::zeros(2));
-    }
+    let samples= vec![DVector::zeros(2); 10000];
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
-    test_estimator(&mut sir::SampleState::new_equal_likelihood(s, Box::new(rng)));
+    test_estimator(&mut sir::SampleState::new_equal_likelihood(samples, Box::new(rng)));
 }
 
 

@@ -1,4 +1,3 @@
-//!
 //! Sampling Importance Resampleing estimation.
 //! Also know as a weighted Booststrap.
 //!
@@ -42,7 +41,7 @@ use crate::matrix::disjoint_columns;
 /// Sample state using a matrix column slice.
 ///
 /// State distribution is represented as state samples and their likelihood.
-pub struct SliceSampleState<N: RealField, D: Dim>
+pub struct SampleState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, Dynamic>
 {
@@ -55,6 +54,8 @@ where
 }
 
 /// State samples.
+///
+/// Each sample is a column slice of a Matrix.
 pub type Samples<N, D> = MatrixMN<N, D, Dynamic>;
 
 pub type Slice<'s, N, D> = MatrixSliceMut<'s, N, D, U1, RStride<N, D, Dynamic>, CStride<N, D, Dynamic>>;
@@ -72,13 +73,13 @@ pub type Resampler = dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Re
 pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
 
 
-impl<N: RealField, D: Dim> SliceSampleState<N, D>
+impl<N: RealField, D: Dim> SampleState<N, D>
 where
     DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D>
 {
-    pub fn new_equal_likelihood(s: Samples<N, D>, rng: Box<dyn RngCore>) -> SliceSampleState<N, D> {
+    pub fn new_equal_likelihood(s: Samples<N, D>, rng: Box<dyn RngCore>) -> SampleState<N, D> {
         let samples = s.ncols();
-        SliceSampleState {
+        SampleState {
             s,
             w: vec![1f32; samples],
             rng
@@ -143,7 +144,7 @@ where
         let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
 
         // select live sample and rougen
-        SliceSampleState::live_samples(&mut self.s, &resamples);
+        SampleState::live_samples(&mut self.s, &resamples);
         roughener(&mut self.s, self.rng.as_mut()); // Roughen samples
 
         self.w.fill(1.);        // Resampling results in uniform likelihoods
@@ -191,7 +192,7 @@ where
     }
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for SliceSampleState<N, D>
+impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
     where
         DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D>
 {
@@ -259,7 +260,7 @@ where
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SliceSampleState<N, D>
+impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
     where
         DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {

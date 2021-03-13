@@ -1,4 +1,3 @@
-//!
 //! Sampling Importance Resampleing estimation.
 //! Also know as a weighted Booststrap.
 //!
@@ -12,6 +11,8 @@
 //! There are implementations for two algorithms:
 //!   standard_resample: Standard resample algorithm from [1]
 //!   systematic_resample: A Simple stratified resampler from [2]
+//!
+//! Samples are stored as column slices in a Matrix.
 //!
 //! NOTES:
 //!  SIR algorithms is sensitive to the PRNG properties.
@@ -41,7 +42,7 @@ use crate::noise::CorrelatedNoise;
 
 /// Sample state.
 ///
-/// State distribution is represented as state samples and their likelihood.
+/// The state distribution is represented as state samples and their likelihood.
 pub struct SampleState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D>,
@@ -55,6 +56,8 @@ where
 }
 
 /// State samples.
+///
+/// Each sample is a Vector entry in a Vec.
 pub type Samples<N, D> = Vec<VectorN<N, D>>;
 
 /// likelihoods.
