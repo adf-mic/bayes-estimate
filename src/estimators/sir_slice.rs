@@ -36,7 +36,7 @@ use rand_distr::{Distribution, StandardNormal};
 
 use crate::models::{Estimator, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
-use crate::matrix::disjoint_columns;
+use crate::matrix::disjoint_columns_mut;
 
 /// Sample state using a matrix column slice.
 ///
@@ -165,7 +165,7 @@ where
             si -= 1;
             if *pr > 0 {
                 livei -= 1;
-                let mut cc = disjoint_columns(s, livei, si);
+                let mut cc = disjoint_columns_mut(s, livei, si);
                 cc.0.copy_from(&cc.1);
             }
         }
@@ -177,7 +177,7 @@ where
             if res > 0 {
                 loop {
                     if si != livei {
-                        let mut cc = disjoint_columns(s, si, livei);
+                        let mut cc = disjoint_columns_mut(s, si, livei);
                         cc.0.copy_from(&cc.1);
                     }
                     si += 1;

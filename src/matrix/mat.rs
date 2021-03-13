@@ -72,7 +72,7 @@ pub fn copy_from<N, R1, C1, SB1, R2, C2, SB2>(
 ///
 /// This is safe when the columns are disjoint and the Matix has StorageMut, in this case the Matrix elements
 /// refered to by the two columns must be disjoint.
-pub fn disjoint_columns<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, col1: usize, col2: usize) ->
+pub fn disjoint_columns_mut<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, col1: usize, col2: usize) ->
 (Matrix<N, R, U1, SliceStorageMut<N, R, U1, U1, U1>>, MatrixSliceMut<N, R, U1, S::RStride, S::CStride>)
 {
     assert!(col1 != col2, "columns not disjoint");
@@ -90,7 +90,7 @@ pub fn disjoint_columns<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m:
 ///
 /// This is safe when the rows are disjoint and the Matix has StorageMut, in this case the Matrix elements
 /// refered to by the two rows must be disjoint.
-pub fn disjoint_rows<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, row1: usize, row2: usize) ->
+pub fn disjoint_rows_mut<N: RealField, R: Dim, C: Dim, S: StorageMut<N, R, C>>(m: &mut Matrix<N, R, C, S>, row1: usize, row2: usize) ->
 (Matrix<N, U1, C, SliceStorageMut<N, U1, C, U1, R>>, MatrixSliceMut<N, U1, C, S::RStride, S::CStride>)
 {
     assert!(row1 != row2, "rows not disjoint");
