@@ -143,7 +143,7 @@ where
         // Resample based on likelihoods
         let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
 
-        // select live sample and rougen
+        // select live sample and roughen
         SampleState::live_samples(&mut self.s, &resamples);
         roughener(&mut self.s, self.rng.as_mut()); // Roughen samples
 
