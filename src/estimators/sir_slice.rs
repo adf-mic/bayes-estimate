@@ -25,18 +25,19 @@
 
 
 use na::{DefaultAllocator, Dim, MatrixN, RealField, U1, VectorN};
+use na::{Dynamic, MatrixMN, MatrixSliceMut};
 use na::allocator::Allocator;
+use na::storage::{CStride, RStride};
 use na::storage::Storage;
 use nalgebra as na;
-use na::{Dynamic, MatrixMN, MatrixSliceMut};
-use na::storage::{CStride, RStride};
 use num_traits::Pow;
 use rand_core::RngCore;
 use rand_distr::{Distribution, StandardNormal};
 
+use crate::estimators::sir;
+use crate::matrix::disjoint_columns_mut;
 use crate::models::{Estimator, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
-use crate::matrix::disjoint_columns_mut;
 
 /// Sample state using a matrix column slice.
 ///
@@ -269,7 +270,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
             si.copy_from(&state.x);
         }
         let noise = CorrelatedNoise { Q: state.X.clone() };
-        let sampler = noise.sampler()?;
+        let sampler = sir::sampler(&noise)?;
         self.predict_sampled(move |x: &Slice<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
             x + sampler(rng)
         });

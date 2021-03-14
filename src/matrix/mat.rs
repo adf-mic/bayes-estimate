@@ -1,15 +1,13 @@
 #![allow(dead_code)]
 
 use na::{
-    allocator::Allocator, DefaultAllocator, Dim, Matrix, MatrixMN, MatrixN, RealField, Scalar, SquareMatrix,
+    allocator::Allocator, DefaultAllocator, Dim, Matrix, MatrixMN, RealField, Scalar, SquareMatrix,
     Vector,
 };
 use na::{MatrixSliceMut, SliceStorageMut, U1};
 use na::constraint::{DimEq, ShapeConstraint};
 use na::storage::{Storage, StorageMut};
 use nalgebra as na;
-
-pub type MatrixUDU<N, D> = MatrixN<N, D>;
 
 /// Computes the quadratic form `self = alpha * lhs * mid * lhs.transpose() + beta * self`.
 ///
@@ -34,6 +32,29 @@ pub fn quadform_tr<N: RealField, D1, S, R3, C3, S3, D4, S4>(
 
     for j in 1..mid.nrows() {
         mat.ger(alpha * mid[j], &lhs.column(j), &lhs.column(j), N::one());
+    }
+}
+
+/// Computes the quadratic form `self = alpha * lhs * lhs.transpose() + beta * self`.
+///
+/// there is no 'mid'.
+pub fn quadform_tr_x<N: RealField, D1, S, R3, C3, S3>(
+    mat: &mut SquareMatrix<N, D1, S>,
+    alpha: N,
+    lhs: &Matrix<N, R3, C3, S3>,
+    beta: N,
+) where
+    D1: Dim,
+    S: StorageMut<N, D1, D1>,
+    R3: Dim,
+    C3: Dim,
+    S3: Storage<N, R3, C3>,
+    ShapeConstraint: DimEq<D1, R3>,
+{
+    mat.ger(alpha, &lhs.column(0), &lhs.column(0), beta);
+
+    for j in 1..lhs.ncols() {
+        mat.ger(alpha, &lhs.column(j), &lhs.column(j), N::one());
     }
 }
 
