@@ -8,10 +8,7 @@
 use nalgebra as na;
 use na::{allocator::Allocator, DefaultAllocator, Dim, MatrixMN, MatrixN, VectorN};
 use na::{SimdRealField};
-
-pub use crate::noise::{CorrelatedNoise};
-
-pub use crate::estimators::ud::UDState;
+use crate::noise::CorrelatedNoise;
 
 /// Kalman state.
 ///

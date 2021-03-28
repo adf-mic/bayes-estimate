@@ -13,9 +13,9 @@ use na::{Dim, RealField, U1, MatrixMN, MatrixN, VectorN};
 use crate::linalg::cholesky::UDU;
 use crate::matrix;
 use crate::models::{KalmanEstimator, KalmanState, Estimator};
-use crate::noise::{UncorrelatedNoise, CoupledNoise};
+use crate::noise::{UncorrelatedNoise, CoupledNoise, CorrelatedNoise};
 use nalgebra::{DimAdd, DimSum};
-use crate::matrix::copy_from;
+use crate::matrix::{check_non_negativ};
 
 
 /// UD State representation.
@@ -29,8 +29,6 @@ pub struct UDState<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-
-
     /// State vector
     pub x: VectorN<N, D>,
     /// UD matrix representation of state covariance
@@ -47,7 +45,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
     ///
     /// D is the size of states vector and rows in UD.
     pub fn new(UD: MatrixN<N, D>, x: VectorN<N, D>) -> Self {
-        assert!(x.nrows() == UD.nrows(), "x rows must be == UD rows");
+        assert_eq!(x.nrows(), UD.nrows(), "x rows must be == UD rows");
 
         UDState {
             UD,
@@ -121,7 +119,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
 
         // Factorise X into UD
         let rows = self.UD.nrows();
-        matrix::copy_from(&mut self.UD.columns_mut(0, rows), &state.X);
+        self.UD.copy_from(&state.X);
         let rcond = self.udu.UdUfactor_variant2(&mut self.UD, rows);
         matrix::check_non_negativ(rcond, "X not PSD")?;
 
@@ -134,8 +132,8 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
         // assign elements of common left block of M into X
         let x_shape = self.x.data.shape().0;
-        let mut X = matrix::as_zeros((x_shape, x_shape));
-        matrix::copy_from(&mut X, &self.UD.columns(0, self.UD.nrows()));
+
+        let mut X = self.UD.columns_generic(0, x_shape).into_owned();
         UDU::UdUrecompose(&mut X);
 
         Ok(KalmanState { x: self.x.clone(), X })
@@ -151,6 +149,22 @@ pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
 {
     /// Noise covariance
     pub UD: MatrixN<N, D>
+}
+
+impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D>,
+{
+    /// Creates a CorrelatedFactorNoise from an CorrelatedNoise.
+    /// The CorrelatedNoise must be PSD.
+    pub fn from_correlated(correlated: &CorrelatedNoise<N, D>) -> Result<Self, &'static str> {
+        let udu = UDU::new();
+        let mut ud: MatrixN<N, D> = correlated.Q.clone_owned();
+        let rcond = udu.UdUfactor_variant2(&mut ud, correlated.Q.nrows());
+        check_non_negativ(rcond, "Q not PSD")?;
+
+        Ok(CorrelatedFactorNoise{ UD: ud })
+    }
 }
 
 impl<N: RealField, D: Dim> UDState<N, D>
@@ -187,24 +201,25 @@ impl<N: RealField, D: Dim> UDState<N, D>
         {
             // Solve G* GIHx = Hx for GIHx in-place
             for j in 0..x_size {
+                let mut GIHx_j = GIHx.column_mut(j);
                 for i in (0..z_size).rev() {
-                    let UDi = noise_factor.UD.row(i);
+                    let UD_i = noise_factor.UD.row(i);
                     let mut t = N::zero();
                     for k in i + 1..z_size {
-                        t += UDi[k] * GIHx[(k, j)];
+                        t += UD_i[k] * GIHx_j[k];
                     }
-                    GIHx[(i, j)] -= t;
+                    GIHx_j[i] -= t;
                 }
             }
 
             // Solve G zp~ = z, G z~ = z  for zp~,z~ in-place
             for i in (0..z_size).rev() {
-                let UDi = noise_factor.UD.row(i);
+                let UD_i = noise_factor.UD.row(i);
                 for k in i + 1..z_size {
-                    let UDik = UDi[k];
-                    let zpt = UDik * zp[k];
+                    let UD_ik = UD_i[k];
+                    let zpt = UD_ik * zp[k];
                     zp[i] -= zpt;
-                    let zpdt = UDik * zpdecol[k];
+                    let zpdt = UD_ik * zpdecol[k];
                     zpdecol[i] -= zpdt;
                 }
             }
@@ -264,21 +279,22 @@ impl<N: RealField, D: Dim> UDState<N, D>
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>, U1>
     {
-        let ud_col_vec_shape = (self.UD.data.shape().1.add(qd), U1);
+        // x + qd rows
+        let xqd_size = self.UD.data.shape().1.add(qd);
         PredictScratch {
-            G: matrix::as_zeros((self.UD.data.shape().0, qd)),
-            d: matrix::as_zeros(ud_col_vec_shape),
-            dv: matrix::as_zeros(ud_col_vec_shape),
-            v: matrix::as_zeros(ud_col_vec_shape),
+            G: MatrixMN::zeros_generic(self.UD.data.shape().0, qd),
+            d: VectorN::zeros_generic(xqd_size, U1),
+            dv: VectorN::zeros_generic(xqd_size, U1),
+            v: VectorN::zeros_generic(xqd_size, U1),
         }
     }
 
     pub fn new_observe_scratch(&self) -> ObserveScratch<N, D> {
-        let x_vec_shape = self.x.data.shape();
+        let x_size = self.x.data.shape().0;
         ObserveScratch {
-            w: matrix::as_zeros(x_vec_shape),
-            a: matrix::as_zeros(x_vec_shape),
-            b: matrix::as_zeros(x_vec_shape),
+            w: VectorN::zeros_generic(x_size, U1),
+            a: VectorN::zeros_generic(x_size, U1),
+            b: VectorN::zeros_generic(x_size, U1),
         }
     }
 
@@ -348,27 +364,25 @@ impl<N: RealField, D: Dim> UDState<N, D>
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
-        let nx = self.x.nrows();
-        let nq = q.nrows();
-        let nxq = nx + nq;
+        let nx_ = self.x.data.shape().0;
+        let nx = nx_.value();
+        let nq_ = q.data.shape().0;
 
         // Augment d with q, UD with G
-        copy_from(&mut scratch.d.rows_range_mut(nx..nxq), q);
+        scratch.d.rows_generic_mut(nx, q.data.shape().0).copy_from(q);
         scratch.G.copy_from(G);
 
         // U=Fx*U and diagonals retrieved
         for j in (1..nx).rev() { // nx-1..1
+            let mut UD_j = self.UD.column_mut(j);
             // Prepare d as temporary
-            let UDj = self.UD.column(j);
-            copy_from(&mut scratch.d.rows_range_mut(0..j+1), &UDj.rows_range(0..j+1));
+            scratch.d.rows_range_mut(0..j+1).copy_from(&UD_j.rows_range(0..j+1));
 
             // Lower triangle of UD is implicitly empty
+            let Fx_j = Fx.column(j);
+            let ds = &scratch.d.rows_range(0..j);
             for i in 0..nx {
-                let mut t = Fx[(i, j)];
-                for k in 0..j {
-                    t += Fx[(i, k)] * scratch.d[k];
-                }
-                self.UD[(i, j)] = t;
+                UD_j[i] = Fx_j[i] + Fx.row(i).columns_range(0..j).dot(ds);
             }
         }
         if nx > 0 {
@@ -381,59 +395,53 @@ impl<N: RealField, D: Dim> UDState<N, D>
         // The MWG-S algorithm on UD transpose
         for j in (0..nx).rev() { // n-1..0
             let mut e = self.udu.zero;
-            for k in 0..nx {
-                scratch.v[k] = self.UD[(j, k)];
-                scratch.dv[k] = scratch.d[k] * scratch.v[k];
-                e += scratch.v[k] * scratch.dv[k];
+
+            let mut vi = scratch.v.iter_mut();
+            let mut di = scratch.d.iter();
+
+            let UD_j = self.UD.row(j);
+            let G_j = scratch.G.row(j);
+            let mut udgi = UD_j.iter().chain(G_j.iter());
+            for dv in &mut scratch.dv {
+                let v = vi.next().unwrap();
+                let d = *di.next().unwrap();
+                *v = *udgi.next().unwrap();
+                *dv = d * *v;
+                e += *v * *dv;
             }
-            for k in nx..nxq {
-                scratch.v[k] = scratch.G[(j, k - nx)];
-                scratch.dv[k] = scratch.d[k] * scratch.v[k];
-                e += scratch.v[k] * scratch.dv[k];
-            }
+
             // Check diagonal element
             if e > self.udu.zero {
                 // Positive definite
                 self.UD[(j, j)] = e;
-
                 let diaginv = self.udu.one / e;
+
                 for k in 0..j {
-                    e = self.udu.zero;
-                    for i in 0..nx {
-                        e += self.UD[(k, i)] * scratch.dv[i];
-                    }
-                    for i in nx..nxq {
-                        e += scratch.G[(k, i - nx)] * scratch.dv[i];
-                    }
+                    e =     self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
+                        + scratch.G.row(k).columns_generic(0, nq_).tr_dot(&scratch.dv.rows_generic(nx, nq_));
                     e *= diaginv;
                     self.UD[(j, k)] = e;
 
-                    for i in 0..nx {
-                        self.UD[(k, i)] -= e * scratch.v[i]
-                    }
-                    for i in nx..nxq {
-                        scratch.G[(k, i - nx)] -= e * scratch.v[i]
+                    let mut vi = scratch.v.iter();
+
+                    let mut UD_k = self.UD.row_mut(k);
+                    let mut G_k = scratch.G.row_mut(k);
+                    for udg in UD_k.iter_mut().chain(G_k.iter_mut()) {
+                        *udg -= e * *vi.next().unwrap();
                     }
                 }
             } else if e == self.udu.zero {
                 // Possibly semi-definite, check not negative
                 self.UD[(j, j)] = e;
+                // diaginv = 1 / e
 
-                // 1 / e is infinite
                 for k in 0..j {
-                    for i in 0..nx {
-                        e = self.UD[(k, i)] * scratch.dv[i];
-                        if e != self.udu.zero {
+                    e =     self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
+                        + scratch.G.row(k).columns_generic(0, nq_).tr_dot(&scratch.dv.rows_generic(nx, nq_));
+                    if e != self.udu.zero {
                             return self.udu.minus_one;
-                        }
                     }
-                    for i in nx..nxq {
-                        e = scratch.G[(k, i - nx)] * scratch.dv[i];
-                        if e != self.udu.zero {
-                            return self.udu.minus_one;
-                        }
-                    }
-                    // UD(j,k) unaffected
+                    // UD and G are unchanged as e == 0
                 }
             } else {
                 // Negative
@@ -471,10 +479,8 @@ impl<N: RealField, D: Dim> UDState<N, D>
 
         // Compute b = DU'h, a = U'h
         for j in (1..n).rev() { // n-1..1
-            for k in 0..j {
-                let t = self.UD[(k, j)] * scratch.a[k];
-                scratch.a[j] += t;
-            }
+            let t = self.UD.column(j).rows_range(0..j).dot(&scratch.a.rows_range(0..j));
+            scratch.a[j] += t;
             scratch.b[j] = self.UD[(j, j)] * scratch.a[j];
         }
         scratch.b[0] = self.UD[(0, 0)] * scratch.a[0];
@@ -488,6 +494,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
         self.UD[(0, 0)] *= q * gamma;
         // Update rest of UD and gain b
         for j in 1..n {
+            let mut UD_j = self.UD.column_mut(j);
             // d modification
             let alpha_jm1 = *alpha; // alpha at j-1
             *alpha += scratch.b[j] * scratch.a[j];
@@ -496,11 +503,11 @@ impl<N: RealField, D: Dim> UDState<N, D>
                 return self.udu.minus_one;
             }
             gamma = self.udu.one / *alpha;
-            self.UD[(j, j)] *= alpha_jm1 * gamma;
+            UD_j[j] *= alpha_jm1 * gamma;
             // U modification
             for i in 0..j {
-                let UD_jm1 = self.UD[(i, j)];
-                self.UD[(i, j)] = UD_jm1 + lamda * scratch.b[i];
+                let UD_jm1 = UD_j[i];
+                UD_j[i] = UD_jm1 + lamda * scratch.b[i];
                 let t = scratch.b[j] * UD_jm1;
                 scratch.b[i] += t;
             }
