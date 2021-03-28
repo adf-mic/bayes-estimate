@@ -1,11 +1,11 @@
-//! Sampling Importance Resampleing estimation.
+//! Sampling Importance Resampling estimation.
 //! Also know as a weighted Booststrap.
 //!
 //! References
-//!  [1] "Novel approach to nonlinear-non-Guassian Bayesian state estimation"
+//!  [1] "Novel approach to nonlinear-non-Gaussian Bayesian state estimation"
 //!   NJ Gordon, DJ Salmond, AFM Smith IEE Proceeding-F Vol.140 No.2 April 1993
 //!  [2] Building Robust Simulation-based Filter for Evolving Data Sets"
-//!   J Carpenter, P Clifford, P Fearnhead Technical Report Unversity of Oxford
+//!   J Carpenter, P Clifford, P Fearnhead Technical Report University of Oxford
 //!
 //! A variety of resampling algorithms can be used for SIR.
 //! There are implementations for two algorithms:
@@ -42,42 +42,74 @@ use crate::noise::{CorrelatedNoise, CoupledNoise};
 /// Sample state.
 ///
 /// The state distribution is represented as state samples and their likelihood.
-pub struct SampleState<N: RealField, D: Dim>
-where
-    DefaultAllocator: Allocator<N, D>,
+pub struct SampleState<Samples>
 {
     /// State samples
-    pub s: Samples<N, D>,
+    pub s: Samples,
     /// and their likelihoods (bootstrap weights)
     pub w: Likelihoods,
     /// A PRNG use to draw random samples
     pub rng: Box<dyn RngCore>
 }
 
+pub trait SIREstimator<N: RealField, Sample, PredSample, Samples> {
+
+    /// and their likelihoods (bootstrap weights)
+    fn get_w(&mut self) -> &mut Likelihoods;
+    /// A PRNG use to draw random samples
+    fn get_rng(&mut self) -> &mut Box<dyn RngCore>;
+
+    /// Creates a [SampleState] with equal likelihood weights.
+    fn new_equal_likelihood(s: Samples, rng: Box<dyn RngCore>) -> Self;
+
+    /// Predict sample state using a state prediction function 'f'.
+    fn predict(&mut self, f: fn(&Sample) -> PredSample);
+
+    /// Predict sample state using a sampled state prediction function 'f'.
+    /// The sampling function should predict the state and sample any noise.
+    fn predict_sampled(&mut self, f: impl Fn(&Sample, &mut dyn RngCore) -> PredSample);
+
+    /// Observe sample likelihoods using a likelihood function 'l'.
+    /// The sample likelihoods are multiplied by the observed likelihoods.
+    fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
+        where LikelihoodFn: Fn(&Sample) -> f32;
+
+    /// Observe sample likelihoods directly.
+    /// The sample likelihoods are multiplied by these likelihoods.
+    fn observe_likelihood(&mut self, l: Likelihoods) {
+        assert_eq!(self.get_w().len(), l.len());
+        let mut li = l.iter();
+        for wi in self.get_w().iter_mut() {
+            *wi *= li.next().unwrap();
+        }
+    }
+
+}
+
+/// Likelihoods.
+pub type Likelihoods = Vec<f32>;
+
 /// State samples.
 ///
 /// Each sample is a Vector entry in a Vec.
-pub type Samples<N, D> = Vec<VectorN<N, D>>;
-
-/// likelihoods.
-pub type Likelihoods = Vec<f32>;
-
-/// Resample count.
-pub type Resamples = Vec<u32>;
-
-/// A resampling function.
-pub type Resampler = dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>;
-
-/// A roughening function.
-pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
+pub type Sample<N, D> = VectorN<N, D>;
+pub type Samples<N, D> = Vec<Sample<N, D>>;
 
 
-impl<N: RealField, D: Dim> SampleState<N, D>
+impl<N: RealField, D: Dim> SIREstimator<N, Sample<N, D>, Sample<N, D>, Samples<N, D>> for SampleState<Samples<N, D>>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
+    fn get_w(&mut self) -> &mut Likelihoods {
+        &mut self.w
+    }
+
+    fn get_rng(&mut self) -> &mut Box<dyn RngCore> {
+        &mut self.rng
+    }
+
     /// Creates a [SampleState] with equal likelihood weights.
-    pub fn new_equal_likelihood(s: Samples<N, D>, rng: Box<dyn RngCore>) -> SampleState<N, D> {
+    fn new_equal_likelihood(s: Samples<N, D>, rng: Box<dyn RngCore>) -> SampleState<Samples<N, D>> {
         let samples = s.len();
         SampleState {
             s,
@@ -87,7 +119,7 @@ where
     }
 
     /// Predict sample state using a state prediction function 'f'.
-    pub fn predict(&mut self, f: fn(&VectorN<N, D>) -> VectorN<N, D>)
+    fn predict(&mut self, f: fn(&VectorN<N, D>) -> VectorN<N, D>)
     {
         self.s.iter_mut().for_each(|el|{
             el.copy_from(&f(el))
@@ -96,7 +128,7 @@ where
 
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
-    pub fn predict_sampled(&mut self, f: impl Fn(&VectorN<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
+    fn predict_sampled(&mut self, f: impl Fn(&VectorN<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
     {
         // Predict particles s using supplied prediction function
         for si in 0..self.s.len() {
@@ -107,52 +139,20 @@ where
 
     /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
-    pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
+    fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
     where
         LikelihoodFn: Fn(&VectorN<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
-        for si in self.s.iter() {
+        for si in &self.s {
             let w = wi.next().unwrap();
-            *w *= l(si);
+            *w *= l(&si);
         }
-    }
-
-    /// Observe sample likelihoods directly.
-    /// The sample likelihoods are multiplied by these likelihoods.
-    pub fn observe_likelihood(&mut self, l: Likelihoods) {
-        assert_eq!(self.w.len(), l.len());
-        let mut li = l.iter();
-        for wi in self.w.iter_mut() {
-            *wi *= li.next().unwrap();
-        }
-    }
-
-    /// Resample using likelihoods and roughen the sample state.
-    /// Error returns:
-    ///   When the resampler fails due to numeric problems with the likelihoods
-    /// Returns:
-    ///  number of unique samples,
-    ///  smallest normalised likelohood, to determine numerical conditioning of likehoods
-    pub fn update_resample(&mut self, resampler: &mut Resampler, roughener: &mut Roughener<N, D>) -> Result<(u32, f32), &'static str>
-    {
-        // Resample based on likelihoods
-        let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
-
-        // Select live sample
-        live_samples(&mut self.s, &resamples);
-        // Resampling results in uniform likelihoods
-        self.w.fill(1.);
-
-        // Roughen samples
-        roughener(&mut self.s, self.rng.as_mut());
-
-        Ok((unqiue_samples, lcond))
     }
 
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
+impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<Samples<N, D>>
     where
         DefaultAllocator: Allocator<N, D>,
 {
@@ -169,6 +169,44 @@ impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
     }
 }
 
+/// Resample count.
+pub type Resamples = Vec<u32>;
+
+/// A resampling function.
+pub type Resampler = dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>;
+
+/// A roughening function.
+pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
+
+impl<N: RealField, D: Dim> SampleState<Samples<N, D>>
+    where
+        DefaultAllocator: Allocator<N, D>,
+{
+    /// Resample using likelihoods and roughen the sample state.
+    /// Error returns:
+    ///   When the resampler fails due to numeric problems with the likelihoods
+    /// Returns:
+    ///  number of unique samples,
+    ///  smallest normalised likelohood, to determine numerical conditioning of likehoods
+    pub fn update_resample(&mut self,
+                           resampler: &mut Resampler,
+                           roughener: &mut Roughener<N, D>)
+        -> Result<(u32, f32), &'static str>
+    {
+        // Resample based on likelihoods
+        let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
+
+        // Select live sample
+        live_samples(&mut self.s, &resamples);
+        // Resampling results in uniform likelihoods
+        self.w.fill(1.);
+
+        // Roughen samples
+        roughener(&mut self.s, self.rng.as_mut());
+
+        Ok((unqiue_samples, lcond))
+    }
+}
 
 /// Standard resampler from [1].
 /// Algorithm:
@@ -403,7 +441,7 @@ pub fn roughen_noise<N: RealField, D: Dim, ND: Dim>(s: &mut Samples<N, D>, noise
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
+impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<Samples<N, D>>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {

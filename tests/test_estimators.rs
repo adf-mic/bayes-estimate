@@ -15,7 +15,7 @@ use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 
 use bayes_estimate::estimators::information_root::InformationRootState;
-use bayes_estimate::estimators::sir::SampleState;
+use bayes_estimate::estimators::sir::{SampleState, SIREstimator};
 use bayes_estimate::estimators::ud::UDState;
 use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
@@ -95,7 +95,7 @@ fn test_sir_vec() {
     let test_2 = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<U2, U1, U1>> {
         let samples_2 = vec![Vector2::<f64>::zeros(); 10000];
         Box::new(FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples_2, Box::new(rng.clone())),
+            sample: SIREstimator::<f64, Vector2::<f64>, Vector2::<f64>, Vec<Vector2::<f64>>>::new_equal_likelihood(samples_2, Box::new(rng.clone())),
             systematic_resampler,
             kalman_roughening,
         })

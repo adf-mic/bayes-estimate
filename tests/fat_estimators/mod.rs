@@ -16,12 +16,13 @@ use na::{MatrixMN, RealField};
 use na::{DimMin, DimMinimum, MatrixN};
 use na::base::storage::Storage;
 use nalgebra as na;
-use nalgebra::{Matrix, Scalar, Dynamic};
+use nalgebra::{Dynamic, Matrix, Scalar};
 use nalgebra::iter::MatrixIter;
 use rand::RngCore;
 
 use bayes_estimate::estimators::{sir, sir_slice};
 use bayes_estimate::estimators::information_root::InformationRootState;
+use bayes_estimate::estimators::sir::SIREstimator;
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor,
@@ -357,7 +358,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUnscentedState<f64
 pub struct FatSampleState<N: RealField, D: Dim>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub sample: sir::SampleState<N, D>,
+    pub sample: sir::SampleState<Vec<VectorN<N, D>>>,
     pub systematic_resampler: bool,
     pub kalman_roughening: bool,
 }
