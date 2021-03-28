@@ -10,7 +10,7 @@ use na::DVector;
 use na::U2;
 use na::Vector2;
 use nalgebra as na;
-use nalgebra::{DefaultAllocator, Matrix, MatrixMN, RealField, U3};
+use nalgebra::{DefaultAllocator, Matrix, MatrixMN, RealField, U3, U1};
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 
@@ -72,48 +72,70 @@ fn test_unscented() {
     simple::test_estimator(&mut FatUnscentedState::new_zero(Dynamic::new(2)));
 }
 
-#[test]
-fn test_sir() {
-    let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
+fn test_sir(test_2: impl Fn(bool, bool) -> Box<dyn FatEstimator<U2, U1, U1>>,
+            test_dynamic: impl Fn(bool, bool) -> Box<dyn FatEstimator<Dynamic, U1, U1>>) {
     {   // Vector2
-        let samples = vec![Vector2::<f64>::zeros(); 10000];
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: false,
-            kalman_roughening: false,
-        });
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: true,
-            kalman_roughening: false,
-        });
+        simple::test_estimator(test_2(false, false).as_mut());
+        simple::test_estimator(test_2(true, false).as_mut());
     }
     {   // DVector
-        let samples = vec![DVector::zeros(2); 10000];
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: false,
-            kalman_roughening: false,
-        });
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: true,
-            kalman_roughening: false,
-        });
+        simple::test_estimator(test_dynamic(false, false).as_mut());
+        simple::test_estimator(test_dynamic(true, false).as_mut());
     }
     {   // DVector with kalman_roughening
-        let samples = vec![DVector::zeros(2); 10000];
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: false,
-            kalman_roughening: true,
-        });
-        simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
-            systematic_resampler: true,
-            kalman_roughening: true,
-        });
+        simple::test_estimator(test_dynamic(false, true).as_mut());
+        simple::test_estimator(test_dynamic(true, true).as_mut());
     }
+}
+
+#[test]
+fn test_sir_vec() {
+    let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
+
+    let test_2 = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<U2, U1, U1>> {
+        let samples_2 = vec![Vector2::<f64>::zeros(); 10000];
+        Box::new(FatSampleState {
+            sample: SampleState::new_equal_likelihood(samples_2, Box::new(rng.clone())),
+            systematic_resampler,
+            kalman_roughening,
+        })
+    };
+
+    let test_dynamic = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<Dynamic, U1, U1>> {
+        let samples_dynamic = vec![DVector::<f64>::zeros(2); 10000];
+        Box::new(FatSampleState {
+            sample: SampleState::new_equal_likelihood(samples_dynamic, Box::new(rng.clone())),
+            systematic_resampler,
+            kalman_roughening,
+        })
+    };
+
+    test_sir(test_2, test_dynamic);
+}
+
+#[test]
+fn test_sir_slice() {
+    let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
+
+    let test_2 = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<U2, U1, U1>> {
+        let samples_2 = vec![Vector2::<f64>::zeros(); 10000];
+        Box::new(FatSampleState {
+            sample: SampleState::new_equal_likelihood(samples_2, Box::new(rng.clone())),
+            systematic_resampler,
+            kalman_roughening,
+        })
+    };
+
+    let test_dynamic = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<Dynamic, U1, U1>> {
+        let samples_dynamic = vec![DVector::<f64>::zeros(2); 10000];
+        Box::new(FatSampleState {
+            sample: SampleState::new_equal_likelihood(samples_dynamic, Box::new(rng.clone())),
+            systematic_resampler,
+            kalman_roughening,
+        })
+    };
+
+    test_sir(test_2, test_dynamic);
 }
 
 /// Create a Dynamic or Static copy.
@@ -281,7 +303,8 @@ pub mod rtheta {
 
     const INIT_X_NOISE: f64 = 0.07;
     const INIT_Y_NOISE: f64 = 0.10;
-    const INIT_XY_NOISE_CORRELATION: f64 = 0.; //0.4;
+    const INIT_XY_NOISE_CORRELATION: f64 = 0.;
+    //0.4;
     const INIT_2_NOISE: f64 = 0.09;
     // Use zero for singular X
     const INIT_Y2_NOISE_CORRELATION: f64 = 0.5;
@@ -314,16 +337,16 @@ pub mod rtheta {
 
     fn normalize_angle(a: &mut f64, a0: f64)
     {
-        let mut d = (*a - a0) % 2.*PI;
+        let mut d = (*a - a0) % 2. * PI;
         if d >= PI {
-            d -= 2.*PI
+            d -= 2. * PI
         } else if d < -PI {
-            d += 2.*PI
+            d += 2. * PI
         }
         *a += d;
     }
 
-    fn h_normalize(z: &mut VectorN<f64, U2>, z0: &VectorN<f64,  U2>)
+    fn h_normalize(z: &mut VectorN<f64, U2>, z0: &VectorN<f64, U2>)
     {
         normalize_angle(&mut z[1], z0[1]);
     }

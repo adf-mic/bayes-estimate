@@ -8,25 +8,26 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented so it can be tested using linearise models.
 
+use std::iter::StepBy;
+
 use na::{allocator::Allocator, DefaultAllocator, U1};
 use na::{Dim, DimAdd, DimSum, VectorN};
 use na::{MatrixMN, RealField};
 use na::{DimMin, DimMinimum, MatrixN};
 use na::base::storage::Storage;
 use nalgebra as na;
+use nalgebra::{Matrix, Scalar, Dynamic};
+use nalgebra::iter::MatrixIter;
 use rand::RngCore;
 
+use bayes_estimate::estimators::{sir, sir_slice};
 use bayes_estimate::estimators::information_root::InformationRootState;
-use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor,
     InformationState, KalmanEstimator, KalmanState,
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
-use nalgebra::{Matrix, Scalar};
-use nalgebra::iter::MatrixIter;
-use std::iter::StepBy;
 
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEstimator<f64, D>
@@ -448,6 +449,113 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<f64, D
         } else {
             let mut roughener = |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| {
                 sir::roughen_minmax(s, 1., rng)
+            };
+            self.sample.update_resample(&mut resampler, &mut roughener)?;
+        };
+
+        Ok(())
+    }
+}
+
+/// Test SIR estimator operations defined on a FatSampleState.
+pub struct FatSliceSampleState<N: RealField, D: Dim>
+    where DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D>,
+{
+    pub sample: sir_slice::SampleState<N, D>,
+    pub systematic_resampler: bool,
+    pub kalman_roughening: bool,
+}
+
+impl<N: RealField, D: Dim> Estimator<N, D> for FatSliceSampleState<N, D>
+    where DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D>,
+{
+    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+        self.sample.state()
+    }
+}
+
+impl<N: RealField, D: Dim> KalmanEstimator<N, D> for FatSliceSampleState<N, D>
+    where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D, Dynamic> + Allocator<N, U1, D> + Allocator<N, D>,
+{
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+        self.sample.init(state)
+    }
+
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+        self.sample.kalman_state()
+    }
+}
+
+impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSliceSampleState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D, Dynamic> + Allocator<f64, D>
+        + Allocator<f64, QD, QD> + Allocator<f64, D, QD> + Allocator<f64, QD>
+        + Allocator<f64, ZD, ZD> + Allocator<f64, ZD, D> + Allocator<f64, ZD>,
+    // sample
+        DefaultAllocator: Allocator<f64, U1, D>,
+{
+    fn trace_state(&self) {
+        // println!("{:?}\n{:?}", self.w, self.s);
+    }
+
+    fn allow_error_by(&self) -> f64 {
+        100000. / (self.sample.s.len() as f64).sqrt()   // sample error scales with sqrt number samples
+    }
+
+    fn dim(&self) -> D {
+        return self.sample.s.data.shape().0;
+    }
+
+    fn predict_fn(
+        &mut self,
+        _x_pred: &VectorN<f64, D>,
+        f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
+        _fx: &MatrixN<f64, D>,
+        noise: &CoupledNoise<f64, D, QD>)
+    {
+        // Predict amd sample the noise
+        let coupled_with_q_one = CoupledNoise::from_correlated(&CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
+        let sampler = sir::normal_noise_sampler_coupled(coupled_with_q_one.G);
+        self.sample.predict_sampled(move |x: &sir_slice::Slice<f64, D>, rng: &mut dyn RngCore| -> VectorN<f64, D> {
+            f(&x.clone_owned()) + sampler(rng)
+        });
+    }
+
+    fn observe(
+        &mut self,
+        z: &VectorN<f64, ZD>,
+        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
+        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
+        _hx: &MatrixMN<f64, ZD, D>,
+        noise: &CorrelatedNoise<f64, ZD>,
+    ) -> Result<(), &'static str>
+    {
+        let lf = sir::gaussian_observation_likelihood(z, h, noise);
+        self.sample.observe(|x: &sir_slice::Slice<f64, D>| {
+            lf(&x.clone_owned())
+        });
+
+        let mut resampler = if self.systematic_resampler {
+            |w: &mut sir::Likelihoods, rng: &mut dyn RngCore| {
+                sir::standard_resampler(w, rng)
+            }
+        } else {
+            |w: &mut sir::Likelihoods, rng: &mut dyn RngCore| {
+                sir::systematic_resampler(w, rng)
+            }
+        };
+
+        if self.kalman_roughening {
+            let noise = CoupledNoise::from_correlated(&CorrelatedNoise {
+                Q: self.kalman_state().unwrap().X
+            }).unwrap();
+            let mut roughener = move |s: &mut sir_slice::Samples<f64, D>, rng: &mut dyn RngCore| {
+                sir_slice::roughen_noise(s, &noise, 1., rng)
+            };
+            self.sample.update_resample(&mut resampler, &mut roughener)?;
+        } else {
+            let mut roughener = |s: &mut sir_slice::Samples<f64, D>, rng: &mut dyn RngCore| {
+                sir_slice::roughen_minmax(s, 1., rng)
             };
             self.sample.update_resample(&mut resampler, &mut roughener)?;
         };

@@ -12,6 +12,8 @@
 //!   standard_resample: Standard resample algorithm from [1]
 //!   systematic_resample: A Simple stratified resampler from [2]
 //!
+//! Samples are stored as column slices in a Matrix.
+//!
 //! NOTES:
 //!  SIR algorithms is sensitive to the PRNG properties.
 //!  In particular we require that the uniform random number range be [0..1) NOT [0..1].
@@ -30,13 +32,13 @@ use na::allocator::Allocator;
 use na::storage::{CStride, RStride};
 use na::storage::Storage;
 use nalgebra as na;
-use num_traits::Pow;
+use num_traits::{Pow, ToPrimitive};
 use rand_core::RngCore;
 use rand_distr::{Distribution, StandardNormal};
 
 use crate::estimators::sir;
 use crate::models::{Estimator, KalmanEstimator, KalmanState};
-use crate::noise::CorrelatedNoise;
+use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 /// Sample state using a matrix column slice.
 ///
@@ -88,8 +90,8 @@ where
 
     /// Predict state using a state prediction function 'f'.
     pub fn predict(&mut self, f: fn(&Slice<N, D>) -> VectorN<N, D>)
-    where
-        DefaultAllocator: Allocator<N, D>
+        where
+            DefaultAllocator: Allocator<N, D>
     {
         // Predict particles s using supplied prediction function
         for c in 0..self.s.ncols() {
@@ -108,11 +110,11 @@ where
         }
     }
 
-    /// Observe sample likehoods using a likelihood function 'l'.
+    /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
-    where
-        LikelihoodFn: Fn(&Slice<N, D>) -> f32,
+        where
+            LikelihoodFn: Fn(&Slice<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in 0..self.s.ncols() {
@@ -122,7 +124,7 @@ where
         }
     }
 
-    /// Observe sample likehoods directly.
+    /// Observe sample likelihoods directly.
     /// The sample likelihoods are multiplied by these likelihoods.
     pub fn observe_likelihood(&mut self, l: Likelihoods) {
         assert!(self.w.len() == l.len());
@@ -144,52 +146,55 @@ where
         let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
 
         // select live sample and roughen
-        SampleState::live_samples(&mut self.s, &resamples);
+        live_samples(&mut self.s, &resamples);
         roughener(&mut self.s, self.rng.as_mut()); // Roughen samples
 
         self.w.fill(1.);        // Resampling results in uniform likelihoods
 
         Ok((unqiue_samples, lcond))
     }
+}
 
-    /// Update 's' by selectively copying resamples.
-    /// Uses a in-place copying algorithm:
-    /// First copy the live samples (those resampled) to end of s.
-    /// Replicate live sample in-place start an the begining of s.
-    fn live_samples(s: &mut Samples<N, D>, resamples: &Resamples)
-    {
-        // reverse_copy_if live
-        let mut si = s.ncols();
-        let mut livei = si;
-        for pr in resamples.iter().rev() {
-            si -= 1;
-            if *pr > 0 {
-                livei -= 1;
-                let mut cc = s.columns_range_pair_mut(livei, si);
-                cc.0.copy_from(&cc.1);
-            }
+/// Update 's' by selectively copying resamples.
+/// Uses a in-place copying algorithm:
+/// First copy the live samples (those resampled) to end of s.
+/// Replicate live sample in-place start an the begining of s.
+fn live_samples<N: RealField, D:Dim>(s: &mut Samples<N, D>, resamples: &Resamples)
+    where
+        DefaultAllocator: Allocator<N, D, Dynamic>,
+{
+    // reverse_copy_if live
+    let mut si = s.ncols();
+    let mut livei = si;
+    for pr in resamples.iter().rev() {
+        si -= 1;
+        if *pr > 0 {
+            livei -= 1;
+            let mut cc = s.columns_range_pair_mut(livei, si);
+            cc.0.copy_from(&cc.1);
         }
-        assert!(si == 0);
-        // Replicate live samples
-        si = 0;
-        for pr in resamples {
-            let mut res = *pr;
-            if res > 0 {
-                loop {
-                    if si != livei {
-                        let mut cc = s.columns_range_pair_mut(si, livei);
-                        cc.0.copy_from(&cc.1);
-                    }
-                    si += 1;
-                    res -= 1;
-                    if res == 0 { break; }
-                }
-                livei += 1;
-            }
-        }
-        assert!(si == s.ncols());
-        assert!(livei == s.ncols());
     }
+    assert!(si == 0);
+
+    // Replicate live samples
+    si = 0;
+    for pr in resamples {
+        let mut res = *pr;
+        if res > 0 {
+            loop {
+                if si != livei {
+                    let mut cc = s.columns_range_pair_mut(si, livei);
+                    cc.0.copy_from(&cc.1);
+                }
+                si += 1;
+                res -= 1;
+                if res == 0 { break; }
+            }
+            livei += 1;
+        }
+    }
+    assert!(si == s.ncols());
+    assert!(livei == s.ncols());
 }
 
 impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
@@ -260,6 +265,28 @@ where
     }
 }
 
+/// Couple noise roughening.
+///
+/// The roughening is scaled by the deviation of the noise.
+///
+/// 'k' is scaling factor for normally distributed noise
+pub fn roughen_noise<N: RealField, D: Dim, ND: Dim>(s: &mut Samples<N, D>, noise: &CoupledNoise<N, D, ND>, k: f32, rng: &mut dyn RngCore)
+    where
+        DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D, ND> + Allocator<N, ND, ND> + Allocator<N, D> + Allocator<N, ND>
+{
+    // Roughening st.dev from scaled  and state dimensions
+    let sigma_scale = N::from_f32(k * f32::pow(s.len() as f32, -1f32/(noise.G.nrows() as f32))).unwrap();
+    let mut coupling = noise.G.clone();
+    for (i, mut c) in coupling.column_iter_mut().enumerate() {
+        c *= sigma_scale * noise.q[i];
+    }
+    let noise = sir::normal_noise_sampler_coupled(coupling);
+
+    for mut si in s.column_iter_mut() {
+        si += noise(&mut *rng);
+    }
+}
+
 impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
     where
         DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
@@ -268,8 +295,8 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         for mut si in self.s.column_iter_mut() {
             si.copy_from(&state.x);
         }
-        let noise = CorrelatedNoise { Q: state.X.clone() };
-        let sampler = sir::sampler(&noise)?;
+        let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X.clone() })?;
+        let sampler = sir::normal_noise_sampler_coupled(coupled_noise.G);
         self.predict_sampled(move |x: &Slice<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
             x + sampler(rng)
         });
@@ -291,5 +318,26 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         xx /= N::from_usize(self.s.ncols()).unwrap();
 
         Ok(KalmanState { x, X: xx })
+    }
+}
+
+pub fn gaussian_observation_likelihood<'r, N: RealField + ToPrimitive, D: Dim, ZD: Dim>(
+    z: &'r VectorN<N, ZD>,
+    h: fn(&Slice<N, D>) -> VectorN<N, ZD>,
+    noise: &CorrelatedNoise<N, ZD>)
+        -> impl Fn(&Slice<N, D>) -> f32 + 'r
+where
+    DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>
+{
+    // Observation Likelihood for correlated Gaussian noise
+    let cholesky = noise.Q.clone().cholesky().unwrap();
+    let zinv = cholesky.inverse();
+    let zinv_diagonal = cholesky.l_dirty().iter().step_by(noise.Q.nrows()+1);
+    let determinate_zinv = zinv_diagonal.fold(N::one(), |prod: N, n: &N| prod * *n).to_f32().unwrap();
+
+    move |x: &Slice<N, D>| -> f32 {
+        let innov = z - h(x);
+        let logl = innov.dot(&(&zinv * &innov)).to_f32().unwrap();
+        (-0.5 * (logl + determinate_zinv.ln())).exp()
     }
 }

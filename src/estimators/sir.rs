@@ -12,7 +12,7 @@
 //!   standard_resample: Standard resample algorithm from [1]
 //!   systematic_resample: A Simple stratified resampler from [2]
 //!
-//! Samples are stored as column slices in a Matrix.
+//! Samples are stored as a Vec of Vector.
 //!
 //! NOTES:
 //!  SIR algorithms is sensitive to the PRNG properties.
@@ -105,7 +105,7 @@ where
         }
     }
 
-    /// Observe sample likehoods using a likelihood function 'l'.
+    /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
     where
@@ -118,7 +118,7 @@ where
         }
     }
 
-    /// Observe sample likehoods directly.
+    /// Observe sample likelihoods directly.
     /// The sample likelihoods are multiplied by these likelihoods.
     pub fn observe_likelihood(&mut self, l: Likelihoods) {
         assert_eq!(self.w.len(), l.len());
@@ -468,12 +468,14 @@ pub fn normal_noise_sampler_coupled<N: RealField, D: Dim, ND: Dim>(coupleing: Ma
 }
 
 pub fn gaussian_observation_likelihood<'r, N: RealField + ToPrimitive, D: Dim, ZD: Dim>(
-    z: &'r VectorN<N, ZD>, h: fn(&VectorN<N, D>) -> VectorN<N, ZD>,
-    noise: &CorrelatedNoise<N, ZD>) -> impl Fn(&VectorN<N, D>) -> f32 + 'r
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>
+    z: &'r VectorN<N, ZD>,
+    h: fn(&VectorN<N, D>) -> VectorN<N, ZD>,
+    noise: &CorrelatedNoise<N, ZD>)
+     -> impl Fn(&VectorN<N, D>) -> f32 + 'r
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>
 {
-    // Observation Likihood for correlated Gaussian noise
+    // Observation Likelihood for correlated Gaussian noise
     let cholesky = noise.Q.clone().cholesky().unwrap();
     let zinv = cholesky.inverse();
     let zinv_diagonal = cholesky.l_dirty().iter().step_by(noise.Q.nrows()+1);
