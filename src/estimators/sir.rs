@@ -52,7 +52,7 @@ pub struct SampleState<Samples>
     pub rng: Box<dyn RngCore>
 }
 
-pub trait SIREstimator<N: RealField, Sample, PredSample, Samples> {
+pub trait SIREstimator<Sample, SampleResult, Samples> {
 
     /// and their likelihoods (bootstrap weights)
     fn get_w(&mut self) -> &mut Likelihoods;
@@ -63,11 +63,11 @@ pub trait SIREstimator<N: RealField, Sample, PredSample, Samples> {
     fn new_equal_likelihood(s: Samples, rng: Box<dyn RngCore>) -> Self;
 
     /// Predict sample state using a state prediction function 'f'.
-    fn predict(&mut self, f: fn(&Sample) -> PredSample);
+    fn predict(&mut self, f: fn(&Sample) -> SampleResult);
 
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
-    fn predict_sampled(&mut self, f: impl Fn(&Sample, &mut dyn RngCore) -> PredSample);
+    fn predict_sampled(&mut self, f: impl Fn(&Sample, &mut dyn RngCore) -> SampleResult);
 
     /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
@@ -96,7 +96,7 @@ pub type Sample<N, D> = VectorN<N, D>;
 pub type Samples<N, D> = Vec<Sample<N, D>>;
 
 
-impl<N: RealField, D: Dim> SIREstimator<N, Sample<N, D>, Sample<N, D>, Samples<N, D>> for SampleState<Samples<N, D>>
+impl<N: RealField, D: Dim> SIREstimator<Sample<N, D>, Sample<N, D>, Samples<N, D>> for SampleState<Samples<N, D>>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -119,7 +119,7 @@ where
     }
 
     /// Predict sample state using a state prediction function 'f'.
-    fn predict(&mut self, f: fn(&VectorN<N, D>) -> VectorN<N, D>)
+    fn predict(&mut self, f: fn(&Sample<N, D>) -> Sample<N, D>)
     {
         self.s.iter_mut().for_each(|el|{
             el.copy_from(&f(el))
@@ -128,7 +128,7 @@ where
 
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
-    fn predict_sampled(&mut self, f: impl Fn(&VectorN<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
+    fn predict_sampled(&mut self, f: impl Fn(&Sample<N, D>, &mut dyn RngCore) -> Sample<N, D>)
     {
         // Predict particles s using supplied prediction function
         for si in 0..self.s.len() {
@@ -149,7 +149,6 @@ where
             *w *= l(&si);
         }
     }
-
 }
 
 impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<Samples<N, D>>

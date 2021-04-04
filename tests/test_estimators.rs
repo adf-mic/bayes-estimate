@@ -95,7 +95,7 @@ fn test_sir_vec() {
     let test_2 = |systematic_resampler: bool, kalman_roughening: bool| -> Box<dyn FatEstimator<U2, U1, U1>> {
         let samples_2 = vec![Vector2::<f64>::zeros(); 10000];
         Box::new(FatSampleState {
-            sample: SIREstimator::<f64, Vector2::<f64>, Vector2::<f64>, Vec<Vector2::<f64>>>::new_equal_likelihood(samples_2, Box::new(rng.clone())),
+            sample: SIREstimator::<Vector2::<f64>, Vector2::<f64>, Vec<Vector2::<f64>>>::new_equal_likelihood(samples_2, Box::new(rng.clone())),
             systematic_resampler,
             kalman_roughening,
         })
@@ -400,7 +400,7 @@ pub mod rtheta {
         };
 
         // True position
-        let mut truth = Vector2::new(1., 0.);
+        let truth = Vector2::new(1., 0.);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
         const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;

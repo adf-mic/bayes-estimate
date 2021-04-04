@@ -26,8 +26,7 @@
 //!   likelihoods have a large range. Resampling becomes ill conditioned for these samples.
 
 
-use na::{DefaultAllocator, Dim, MatrixN, RealField, U1, VectorN};
-use na::{Dynamic, MatrixMN, MatrixSliceMut};
+use na::{DefaultAllocator, RealField, Dim, Dynamic, U1, MatrixMN, MatrixN, MatrixSlice, VectorN};
 use na::allocator::Allocator;
 use na::storage::{CStride, RStride};
 use na::storage::Storage;
@@ -60,7 +59,7 @@ where
 /// Each sample is a column slice of a Matrix.
 pub type Samples<N, D> = MatrixMN<N, D, Dynamic>;
 
-pub type Slice<'s, N, D> = MatrixSliceMut<'s, N, D, U1, RStride<N, D, Dynamic>, CStride<N, D, Dynamic>>;
+pub type Slice<'s, N, D> = MatrixSlice<'s, N, D, U1, RStride<N, D, Dynamic>, CStride<N, D, Dynamic>>;
 
 /// likelihoods.
 pub type Likelihoods = Vec<f32>;
@@ -89,24 +88,23 @@ where
     }
 
     /// Predict state using a state prediction function 'f'.
-    pub fn predict(&mut self, f: fn(&Slice<N, D>) -> VectorN<N, D>)
+    pub fn predict(&mut self, f: fn(Slice<N, D>) -> VectorN<N, D>)
         where
             DefaultAllocator: Allocator<N, D>
     {
         // Predict particles s using supplied prediction function
         for c in 0..self.s.ncols() {
-            let mut ssi = self.s.column_mut(c);
-            ssi.copy_from(&f(&ssi))
+            let ps = f(self.s.column(c));
+            self.s.column_mut(c).copy_from(&ps)
         }
     }
 
-    pub fn predict_sampled(&mut self, f: impl Fn(&Slice<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
+    pub fn predict_sampled(&mut self, f: impl Fn(Slice<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
     {
         // Predict particles s using supplied prediction function
         for si in 0..self.s.ncols() {
-            let mut ssi = self.s.column_mut(si);
-            let ps = f(&ssi, &mut self.rng);
-            ssi.copy_from(&ps)
+            let ps = f(self.s.column(si), &mut self.rng);
+            self.s.column_mut(si).copy_from(&ps)
         }
     }
 
@@ -114,13 +112,13 @@ where
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
         where
-            LikelihoodFn: Fn(&Slice<N, D>) -> f32,
+            LikelihoodFn: Fn(Slice<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in 0..self.s.ncols() {
-            let ssi = &self.s.column_mut(si);
+            let ssi = self.s.column(si);
             let w = wi.next().unwrap();
-            *w *= l(&ssi);
+            *w *= l(ssi);
         }
     }
 
@@ -297,7 +295,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         }
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X.clone() })?;
         let sampler = sir::normal_noise_sampler_coupled(coupled_noise.G);
-        self.predict_sampled(move |x: &Slice<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
+        self.predict_sampled(move |x: Slice<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
             x + sampler(rng)
         });
 
