@@ -269,7 +269,7 @@ pub fn standard_resampler(w: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<
 /// Complexity O(n)
 ///
 /// Returns:
-/// number of times this particle should be resampled,
+/// number of times each particle should be resampled,
 /// number of unqiue particles (number of non zeros in resamples),
 /// conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
