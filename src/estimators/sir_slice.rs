@@ -59,7 +59,7 @@ where
 /// Each sample is a column slice of a Matrix.
 pub type Samples<N, D> = MatrixMN<N, D, Dynamic>;
 
-pub type Slice<'s, N, D> = MatrixSlice<'s, N, D, U1, RStride<N, D, Dynamic>, CStride<N, D, Dynamic>>;
+pub type Sample<'s, N, D> = MatrixSlice<'s, N, D, U1, RStride<N, D, Dynamic>, CStride<N, D, Dynamic>>;
 
 /// likelihoods.
 pub type Likelihoods = Vec<f32>;
@@ -88,7 +88,7 @@ where
     }
 
     /// Predict state using a state prediction function 'f'.
-    pub fn predict(&mut self, f: fn(Slice<N, D>) -> VectorN<N, D>)
+    pub fn predict(&mut self, f: fn(Sample<N, D>) -> VectorN<N, D>)
         where
             DefaultAllocator: Allocator<N, D>
     {
@@ -99,7 +99,7 @@ where
         }
     }
 
-    pub fn predict_sampled(&mut self, f: impl Fn(Slice<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
+    pub fn predict_sampled(&mut self, f: impl Fn(Sample<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
     {
         // Predict particles s using supplied prediction function
         for si in 0..self.s.ncols() {
@@ -112,7 +112,7 @@ where
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
         where
-            LikelihoodFn: Fn(Slice<N, D>) -> f32,
+            LikelihoodFn: Fn(Sample<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in 0..self.s.ncols() {
@@ -295,7 +295,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         }
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X.clone() })?;
         let sampler = sir::normal_noise_sampler_coupled(coupled_noise.G);
-        self.predict_sampled(move |x: Slice<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
+        self.predict_sampled(move |x: Sample<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
             x + sampler(rng)
         });
 
@@ -321,9 +321,9 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
 
 pub fn gaussian_observation_likelihood<'r, N: RealField + ToPrimitive, D: Dim, ZD: Dim>(
     z: &'r VectorN<N, ZD>,
-    h: fn(&Slice<N, D>) -> VectorN<N, ZD>,
+    h: fn(&Sample<N, D>) -> VectorN<N, ZD>,
     noise: &CorrelatedNoise<N, ZD>)
-        -> impl Fn(&Slice<N, D>) -> f32 + 'r
+    -> impl Fn(&Sample<N, D>) -> f32 + 'r
 where
     DefaultAllocator: Allocator<N, D, Dynamic> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>
 {
@@ -333,7 +333,7 @@ where
     let zinv_diagonal = cholesky.l_dirty().iter().step_by(noise.Q.nrows()+1);
     let determinate_zinv = zinv_diagonal.fold(N::one(), |prod: N, n: &N| prod * *n).to_f32().unwrap();
 
-    move |x: &Slice<N, D>| -> f32 {
+    move |x: &Sample<N, D>| -> f32 {
         let innov = z - h(x);
         let logl = innov.dot(&(&zinv * &innov)).to_f32().unwrap();
         (-0.5 * (logl + determinate_zinv.ln())).exp()

@@ -517,7 +517,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSliceSampleState<f
         // Predict amd sample the noise
         let coupled_with_q_one = CoupledNoise::from_correlated(&CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
         let sampler = sir::normal_noise_sampler_coupled(coupled_with_q_one.G);
-        self.sample.predict_sampled(move |x: sir_slice::Slice<f64, D>, rng: &mut dyn RngCore| -> VectorN<f64, D> {
+        self.sample.predict_sampled(move |x: sir_slice::Sample<f64, D>, rng: &mut dyn RngCore| -> VectorN<f64, D> {
             f(&x.clone_owned()) + sampler(rng)
         });
     }
@@ -532,7 +532,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSliceSampleState<f
     ) -> Result<(), &'static str>
     {
         let lf = sir::gaussian_observation_likelihood(z, h, noise);
-        self.sample.observe(|x: sir_slice::Slice<f64, D>| {
+        self.sample.observe(|x: sir_slice::Sample<f64, D>| {
             lf(&x.clone_owned())
         });
 
