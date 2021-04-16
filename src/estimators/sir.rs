@@ -304,6 +304,11 @@ pub fn systematic_resampler(l: &mut Likelihoods, rng: &mut dyn RngCore) -> Resul
         }
         resamples.push(res);
     }
+    // Numerically it is possible that not all resamples as chosen
+    if (gi as usize) < glen {
+        let lastres = resamples.pop().unwrap() + (glen - gi as usize) as u32;
+        resamples.push(lastres);
+    }
 
     Ok((resamples, unique, lmin / lcum))
 }
