@@ -6,8 +6,9 @@ use na::{Matrix1, Vector1};
 use nalgebra as na;
 
 use bayes_estimate::models::{
-    CorrelatedNoise, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanState
+    ExtendedLinearObserver, ExtendedLinearPredictor, KalmanState
 };
+use bayes_estimate::noise::CorrelatedNoise;
 
 fn main() {
     // Construct simple linear prediction and observation models
