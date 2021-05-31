@@ -3,9 +3,9 @@
 use na::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
 use na::{allocator::Allocator, DefaultAllocator, U1, U2};
 use na::{Dim, Vector2};
-use na::{MatrixMN, RealField};
+use na::{OMatrix, RealField};
 use nalgebra as na;
-use nalgebra::{DimName, Dynamic};
+use nalgebra::{DimName, Dynamic, Const};
 
 trait GenricDim<D: Dim> {
     fn dim(&self) -> D;
@@ -16,13 +16,13 @@ struct UseU2 {}
 
 impl GenricDim<U1> for UseU1 {
     fn dim(&self) -> U1 {
-        U1
+        Const::<1>
     }
 }
 
 impl GenricDim<U2> for UseU2 {
     fn dim(&self) -> U2 {
-        U2
+        Const::<2>
     }
 }
 
@@ -40,13 +40,13 @@ pub fn try_test_dimeq() {
 fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(
     r: R,
     c: C,
-    m: &MatrixMN<N, R1, C1>,
-) -> MatrixMN<N, R, C>
+    m: &OMatrix<N, R1, C1>,
+) -> OMatrix<N, R, C>
 where
     DefaultAllocator: Allocator<N, R1, C1> + Allocator<N, R, C> + Allocator<N, Dynamic, Dynamic>,
     ShapeConstraint: SameNumberOfRows<R, R1> + SameNumberOfColumns<C, C1>,
 {
-    let mut zeroed = MatrixMN::<N, R, C>::zeros_generic(r, c);
+    let mut zeroed = OMatrix::<N, R, C>::zeros_generic(r, c);
     zeroed.copy_from(m);
     zeroed
 }
@@ -60,6 +60,6 @@ where
     let mut vd = new_copy(Dynamic::new(2), Dynamic::new(1), &z2);
     vd.copy_from(&z2);
 
-    let mut vn = new_copy(U2, U1, &z2);
+    let mut vn = new_copy(Const::<2>, Const::<1>, &z2);
     vn.copy_from(&z2);
 }

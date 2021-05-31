@@ -7,8 +7,8 @@
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
 use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, MatrixMN, MatrixN, RealField, VectorN, QR};
-use na::{SimdRealField, Dim, U1};
+use na::{allocator::Allocator, DefaultAllocator, OMatrix, RealField, OVector, QR};
+use na::{SimdRealField, Const, Dim, U1};
 use na::{DimAdd, DimSum, DimMinimum, DimMin};
 use na::storage::Storage;
 
@@ -29,9 +29,9 @@ pub struct InformationRootState<N: SimdRealField, D: Dim>
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Information root state vector
-    pub r: VectorN<N, D>,
+    pub r: OVector<N, D>,
     /// Information root matrix (upper triangular)
-    pub R: MatrixN<N, D>,
+    pub R: OMatrix<N, D, D>,
 }
 
 impl<N: RealField, D: Dim> InformationRootState<N, D>
@@ -40,8 +40,8 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 {
     pub fn new_zero(d: D) -> InformationRootState<N, D> {
         InformationRootState {
-            r: VectorN::zeros_generic(d, U1),
-            R: MatrixN::zeros_generic(d, d),
+            r: OVector::zeros_generic(d, Const::<1>),
+            R: OMatrix::zeros_generic(d, d),
         }
     }
 
@@ -51,7 +51,7 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
         // Information Root state, r=inv(R)'.i
         let shape = self.R.data.shape();
-        let mut RI = MatrixN::identity_generic(shape.0, shape.1);
+        let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
         self.r = RI.tr_mul(&state.i);
 
@@ -73,7 +73,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         self.kalman_state().map(|res| res.x)
     }
 }
@@ -99,7 +99,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
 
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
         let shape = self.R.data.shape();
-        let mut RI = MatrixN::identity_generic(shape.0, shape.1);
+        let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
 
         // Covariance X = inv(R).inv(R)'
@@ -121,8 +121,8 @@ impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for Informa
 {
     fn observe_innovation(
         &mut self,
-        s: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
+        s: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str>
     {
@@ -144,8 +144,8 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 {
     pub fn predict<QD: Dim>(
         &mut self,
-        x_pred: &VectorN<N, D>,
-        fx: &MatrixN<N, D>,
+        x_pred: &OVector<N, D>,
+        fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<(), &'static str>
         where
@@ -165,8 +165,8 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
     pub fn predict_inv_model<QD: Dim>(
         &mut self,
-        x_pred: &VectorN<N, D>,
-        fx_inv: &MatrixN<N, D>, // Inverse of linear prediction model Fx
+        x_pred: &OVector<N, D>,
+        fx_inv: &OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
         where
@@ -185,9 +185,9 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
         // Form Augmented matrix for factorisation
         let dqd = noise.G.data.shape().0.add(noise.q.data.shape().0);
-        let mut A = MatrixMN::identity_generic(dqd, dqd); // Prefill with identity for top left and zero's in off diagonals
-        let RFxI: MatrixMN<N, D, D> = &self.R * fx_inv;
-        let x: MatrixMN<N, D, QD> = &RFxI * &Gqr;
+        let mut A = OMatrix::identity_generic(dqd, dqd); // Prefill with identity for top left and zero's in off diagonals
+        let RFxI: OMatrix<N, D, D> = &self.R * fx_inv;
+        let x: OMatrix<N, D, QD> = &RFxI * &Gqr;
         let x_size = x_pred.data.shape().0;
         let q_size = noise.q.data.shape().0;
         A.generic_slice_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
@@ -208,9 +208,9 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
     pub fn observe_info<ZD: Dim>(
         &mut self,
-        z: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
-        noise_inv: &MatrixN<N, ZD>, // Inverse of correlated noise model
+        z: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
+        noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
     ) -> Result<(), &'static str>
         where
             DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
@@ -228,11 +228,11 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
         // Form Augmented matrix for factorisation
         let xd = self.r.data.shape().0;
-        let mut A = MatrixMN::identity_generic(xd.add(z.data.shape().0), xd.add(U1));  // Prefill with identity for top left and zero's in off diagonals
+        let mut A = OMatrix::identity_generic(xd.add(z.data.shape().0), xd.add(Const::<1>));  // Prefill with identity for top left and zero's in off diagonals
         A.generic_slice_mut((0, 0), (x_size, x_size)).copy_from(&self.R);
-        A.generic_slice_mut((0, x_size.value()), (x_size, U1)).copy_from(&self.r);
+        A.generic_slice_mut((0, x_size.value()), (x_size, Const::<1>)).copy_from(&self.r);
         A.generic_slice_mut((x_size.value(), 0), (z_size, x_size)).copy_from(&(noise_inv * hx));
-        A.generic_slice_mut((x_size.value(), x_size.value()), (z_size, U1)).copy_from(&(noise_inv * z));
+        A.generic_slice_mut((x_size.value(), x_size.value()), (z_size, Const::<1>)).copy_from(&(noise_inv * z));
 
         // Calculate factorisation so we have and upper triangular R
         let qr = QR::new(A);
@@ -241,7 +241,7 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
 
         // Extract the roots
         self.R.copy_from(&r.generic_slice((0, 0), (x_size, x_size)));
-        self.r.copy_from(&r.generic_slice((0, x_size.value()), (x_size, U1)));
+        self.r.copy_from(&r.generic_slice((0, x_size.value()), (x_size, Const::<1>)));
 
         Result::Ok(())
     }

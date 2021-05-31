@@ -5,12 +5,11 @@
 //!
 //! Tests are performed with Dynamic matrices and matrices with fixed dimensions.
 
-use na::{Dim, Dynamic};
+use na::{Const, Dim, Dynamic};
 use na::DVector;
-use na::U2;
 use na::Vector2;
 use nalgebra as na;
-use nalgebra::{DefaultAllocator, Matrix, MatrixMN, RealField, U3};
+use nalgebra::{DefaultAllocator, Matrix, OMatrix, RealField};
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 
@@ -24,36 +23,36 @@ mod fat_estimators;
 
 #[test]
 fn test_covariance() {
-    simple::test_estimator(&mut KalmanState::new_zero(U2));
+    simple::test_estimator(&mut KalmanState::new_zero(Const::<2>));
     simple::test_estimator(&mut KalmanState::new_zero(Dynamic::new(2)));
 }
 
 #[test]
 fn test_covariance_rtheta() {
-    rtheta::test_estimator(&mut KalmanState::new_zero(U3));
+    rtheta::test_estimator(&mut KalmanState::new_zero(Const::<3>));
     rtheta::test_estimator(&mut KalmanState::new_zero(Dynamic::new(3)));
 }
 
 #[test]
 fn test_information() {
-    simple::test_estimator(&mut InformationState::new_zero(U2));
+    simple::test_estimator(&mut InformationState::new_zero(Const::<2>));
     simple::test_estimator(&mut InformationState::new_zero(Dynamic::new(2)));
 }
 
 #[test]
 fn test_information_root() {
-    simple::test_estimator(&mut InformationRootState::new_zero(U2));
+    simple::test_estimator(&mut InformationRootState::new_zero(Const::<2>));
     simple::test_estimator(&mut InformationRootState::new_zero(Dynamic::new(2)));
 }
 
 #[test]
 fn test_ud() {
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(U2),
+        ud: UDState::new_zero(Const::<2>),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(U2),
+        ud: UDState::new_zero(Const::<2>),
         obs_uncorrelated: false,
     });
     simple::test_estimator(&mut FatUDState {
@@ -68,7 +67,7 @@ fn test_ud() {
 
 #[test]
 fn test_unscented() {
-    simple::test_estimator(&mut FatUnscentedState::new_zero(U2));
+    simple::test_estimator(&mut FatUnscentedState::new_zero(Const::<2>));
     simple::test_estimator(&mut FatUnscentedState::new_zero(Dynamic::new(2)));
 }
 
@@ -121,17 +120,17 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C
     r: R,
     c: C,
     m: Matrix<N, R1, C1, S1>,
-) -> MatrixMN<N, R, C>
+) -> OMatrix<N, R, C>
     where
         DefaultAllocator: Allocator<N, R, C>
 {
-    MatrixMN::<N, R, C>::from_iterator_generic(r, c, m.iter().cloned())
+    OMatrix::<N, R, C>::from_iterator_generic(r, c, m.iter().cloned())
 }
 
 pub mod simple {
-    use na::{allocator::Allocator, DefaultAllocator, U1, U2};
-    use na::Dim;
-    use na::{Matrix1, Matrix1x2, Matrix2, Matrix2x1, Vector1, Vector2, VectorN};
+    use na::{allocator::Allocator, DefaultAllocator};
+    use na::{Const, Dim, U1, U2};
+    use na::{Matrix1, Matrix1x2, Matrix2, Matrix2x1, Vector1, Vector2, OVector};
     use nalgebra as na;
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState};
@@ -153,7 +152,7 @@ pub mod simple {
     const OBS_NOISE: f64 = 0.1;
 
     /// Simple prediction model.
-    fn f<D: super::Dim>(x: &VectorN<f64, D>) -> VectorN<f64, D>
+    fn f<D: super::Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
         where
             DefaultAllocator: Allocator<f64, D>,
     {
@@ -166,14 +165,14 @@ pub mod simple {
     }
 
     /// Simple observation model.
-    fn h<D: Dim>(x: &VectorN<f64, D>) -> Vector1<f64>
+    fn h<D: Dim>(x: &OVector<f64, D>) -> Vector1<f64>
         where
             DefaultAllocator: Allocator<f64, D>,
     {
         Vector1::new(x[0])
     }
 
-    fn h_normalize(_z: &mut VectorN<f64, U1>, _z0: &VectorN<f64, U1>)
+    fn h_normalize(_z: &mut OVector<f64, Const::<1>>, _z0: &OVector<f64, Const::<1>>)
     {}
 
     /// Numerically test the estimation operations of a TestEstimator.
@@ -193,17 +192,17 @@ pub mod simple {
         let linear_pred_model = new_copy(d, d, Matrix2::new(1., DT, 0., f_vv));
         let additive_noise = CoupledNoise {
             q: Vector1::new(DT * ((1. - f_vv) * V_NOISE).powi(2)),
-            G: new_copy(d, U1, Matrix2x1::new(0.0, 1.0)),
+            G: new_copy(d, Const::<1>, Matrix2x1::new(0.0, 1.0)),
         };
 
-        let linear_obs_model = new_copy(U1, d, Matrix1x2::new(1.0, 0.0));
+        let linear_obs_model = new_copy(Const::<1>, d, Matrix1x2::new(1.0, 0.0));
         let co_obs_noise = CorrelatedNoise {
             Q: Matrix1::new(OBS_NOISE.powi(2)),
         };
         let z = &Vector1::new(1000.);
 
         let init_state: KalmanState<f64, D> = KalmanState {
-            x: new_copy(d, U1, Vector2::new(1000., 1.5)),
+            x: new_copy(d, Const::<1>, Vector2::new(1000., 1.5)),
             X: new_copy(d, d, Matrix2::new(I_P_NOISE.powi(2), 0.0, 0.0, I_V_NOISE.powi(2))),
         };
 
@@ -254,9 +253,8 @@ pub mod simple {
 pub mod rtheta {
     use std::f64::consts::PI;
 
-    use na::{allocator::Allocator, DefaultAllocator, U1, U2};
-    use na::Dim;
-    use na::{Matrix2, Matrix3, Matrix3x2, Vector2, Vector3, VectorN};
+    use na::{allocator::Allocator, DefaultAllocator, Const, Dim, U1, U2};
+    use na::{Matrix2, Matrix3, Matrix3x2, Vector2, Vector3, OVector};
     use na::base::storage::Storage;
     use nalgebra as na;
 
@@ -265,7 +263,7 @@ pub mod rtheta {
 
     use super::fat_estimators::*;
     use super::new_copy;
-    use nalgebra::MatrixMN;
+    use nalgebra::OMatrix;
 
     const NOISE_MODEL: bool = true;
 
@@ -290,11 +288,11 @@ pub mod rtheta {
     const TARGET: [f64; 2] = [-11., 0.];
 
     /// Coupled prediction model.
-    fn f<D: super::Dim>(x: &VectorN<f64, D>) -> VectorN<f64, D>
+    fn f<D: super::Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
         where
             DefaultAllocator: Allocator<f64, D>,
     {
-        let mut xp = VectorN::zeros_generic(x.data.shape().0, U1);
+        let mut xp = OVector::zeros_generic(x.data.shape().0, Const::<1>);
         xp[0] = x[0];
         xp[1] = 0.1 * x[0] + 0.9 * x[1];
         xp[2] = x[2];
@@ -302,7 +300,7 @@ pub mod rtheta {
     }
 
     /// range, angle observation model.
-    fn h<D: Dim>(x: &VectorN<f64, D>) -> Vector2<f64>
+    fn h<D: Dim>(x: &OVector<f64, D>) -> Vector2<f64>
         where
             DefaultAllocator: Allocator<f64, D>,
     {
@@ -323,19 +321,19 @@ pub mod rtheta {
         *a += d;
     }
 
-    fn h_normalize(z: &mut VectorN<f64, U2>, z0: &VectorN<f64,  U2>)
+    fn h_normalize(z: &mut OVector<f64, U2>, z0: &OVector<f64,  U2>)
     {
         normalize_angle(&mut z[1], z0[1]);
     }
 
-    fn hx<D: Dim>(x: &VectorN<f64, D>) -> MatrixMN<f64, U2, D>
+    fn hx<D: Dim>(x: &OVector<f64, D>) -> OMatrix<f64, U2, D>
         where
             DefaultAllocator: Allocator<f64, U2, D> + Allocator<f64, D>,
     {
         let dx = TARGET[0] - x[0];
         let dy = TARGET[1] - x[1];
 
-        let mut hx = MatrixMN::zeros_generic(U2, x.data.shape().0);
+        let mut hx = OMatrix::zeros_generic(Const::<2>, x.data.shape().0);
         let dist_sq = dx * dx + dy * dy;
         let dist = dist_sq.sqrt();
         hx[(0, 0)] = -dx / dist;
@@ -365,7 +363,7 @@ pub mod rtheta {
         ));
         let additive_noise = CoupledNoise {
             q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
-            G: new_copy(d, U2, Matrix3x2::new(
+            G: new_copy(d, Const::<2>, Matrix3x2::new(
                 1.0, XY_NOISE_COUPLING,
                 XY_NOISE_COUPLING, 1.0,
                 G_COUPLING, G_COUPLING,
@@ -377,13 +375,13 @@ pub mod rtheta {
         };
 
         // True position
-        let mut truth = Vector2::new(1., 0.);
+        let truth = Vector2::new(1., 0.);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
         const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
         let init_state: KalmanState<f64, D> = KalmanState {
             // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
-            x: new_copy(d, U1, Vector3::new(1., -0.2, 0.0)),
+            x: new_copy(d, Const::<1>, Vector3::new(1., -0.2, 0.0)),
             X: new_copy(d, d, Matrix3::new(
                 INIT_X_NOISE.powi(2), INIT_XY_CORRELATION, 0.,
                 INIT_XY_CORRELATION, INIT_Y_NOISE.powi(2), INIT_Y2_CORRELATION,

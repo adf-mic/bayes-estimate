@@ -12,7 +12,7 @@
 //! [`InformationState`]: ../models/struct.InformationState.html
 
 use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, storage::Storage, Dim, U1, MatrixMN, MatrixN, RealField, VectorN};
+use na::{allocator::Allocator, DefaultAllocator, storage::Storage, Const, Dim, OMatrix, RealField, OVector};
 
 use crate::linalg::rcond;
 use crate::matrix::{check_positive};
@@ -25,8 +25,8 @@ where
 {
     pub fn new_zero(d: D) -> InformationState<N, D> {
         InformationState {
-            i: VectorN::zeros_generic(d, U1),
-            I: MatrixN::zeros_generic(d, d),
+            i: OVector::zeros_generic(d, Const::<1>),
+            I: OMatrix::zeros_generic(d, d),
         }
     }
 }
@@ -35,7 +35,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
     }
 }
@@ -69,8 +69,8 @@ where
 {
     fn predict(
         &mut self,
-        x_pred: &VectorN<N, D>,
-        fx: &MatrixN<N, D>,
+        x_pred: &OVector<N, D>,
+        fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         // Covariance
@@ -92,8 +92,8 @@ impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for Informa
 {
     fn observe_innovation(
         &mut self,
-        s: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
+        s: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str>
     {
@@ -120,7 +120,7 @@ where
     /// Therefore both zero noises and zeros in the couplings can be used.
     pub fn predict_linear<QD: Dim>(
         &mut self,
-        pred_inv: MatrixN<N, D>, // Inverse of linear prediction model Fx
+        pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
     where
@@ -144,7 +144,7 @@ where
         // G*invB*G' ,in state space
         self.I.quadform_tr(N::one(), &noise.G, &B, N::zero());
         // I - A* G*invB*G', information gain
-        let ig = MatrixMN::identity_generic(I_shape.0, I_shape.1) - &A * &self.I;
+        let ig = OMatrix::identity_generic(I_shape.0, I_shape.1) - &A * &self.I;
         // Information
         self.I = &ig * &A;
         // Information state
@@ -161,9 +161,9 @@ where
 
     pub fn observe_info<ZD: Dim>(
         &self,
-        hx: &MatrixMN<N, ZD, D>,
-        noise_inv: &MatrixN<N, ZD>,  // Inverse of correlated noise model
-        z: &VectorN<N, ZD>
+        hx: &OMatrix<N, ZD, D>,
+        noise_inv: &OMatrix<N, ZD, ZD>,  // Inverse of correlated noise model
+        z: &OVector<N, ZD>
     ) -> InformationState<N, D>
     where
         DefaultAllocator: Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, D, ZD> + Allocator<N, ZD>

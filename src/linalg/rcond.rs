@@ -2,9 +2,9 @@
 //!
 //! Required for all linear algebra in models and filters.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, MatrixMN, RealField};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 
-pub fn rcond_symetric<N: RealField, R: Dim, C: Dim>(sm: &MatrixMN<N, R, C>) -> N
+pub fn rcond_symetric<N: RealField, R: Dim, C: Dim>(sm: &OMatrix<N, R, C>) -> N
 where
     DefaultAllocator: Allocator<N, R, C>,
 {

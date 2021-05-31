@@ -10,7 +10,7 @@
 //! Implements the classic Duplex 'Unscented' transform.
 
 use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Dim, RealField, U1, VectorN, storage::Storage};
+use na::{allocator::Allocator, DefaultAllocator, Dim, RealField, U1, OVector, storage::Storage};
 
 use crate::models::KalmanState;
 use crate::noise::{CorrelatedNoise};
@@ -23,7 +23,7 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>
 {
     /// State prediction with a functional prediction model and additive noise.
-    pub fn predict_unscented(&mut self, f: fn(&VectorN<N, D>) -> VectorN<N, D>, noise: &CorrelatedNoise<N, D>, kappa: N) -> Result<(), &'static str>
+    pub fn predict_unscented(&mut self, f: fn(&OVector<N, D>) -> OVector<N, D>, noise: &CorrelatedNoise<N, D>, kappa: N) -> Result<(), &'static str>
     {
         // Create Unscented distribution
         let x_kappa = N::from_usize(self.x.nrows()).unwrap() + kappa;
@@ -44,10 +44,10 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
 
     pub fn observe_unscented<ZD: Dim>(
         &mut self,
-        h: fn(&VectorN<N, D>) -> VectorN<N, ZD>,
-        h_normalise: fn(&mut VectorN<N, ZD>, &VectorN<N, ZD>),
+        h: fn(&OVector<N, D>) -> OVector<N, ZD>,
+        h_normalise: fn(&mut OVector<N, ZD>, &OVector<N, ZD>),
         noise: &CorrelatedNoise<N, ZD>, s:
-        &VectorN<N, ZD>, kappa: N)
+        &OVector<N, ZD>, kappa: N)
         -> Result<(), &'static str>
         where
             DefaultAllocator: Allocator<N, D, ZD> + Allocator<N, ZD, ZD> + Allocator<N, U1, ZD> + Allocator<N, ZD>
@@ -58,7 +58,7 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
 
         // Predict points of ZZ using supplied observation model
         let usize = UU.len();
-        let mut ZZ: Vec<VectorN<N, ZD>> = Vec::with_capacity(usize);
+        let mut ZZ: Vec<OVector<N, ZD>> = Vec::with_capacity(usize);
         ZZ.push(h(&UU[0]));
         for i in 1..usize {
             let mut zi = h(&UU[i]);
@@ -102,14 +102,14 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
     }
 }
 
-pub fn unscented<N: RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Result<(Vec<VectorN<N, D>>, N), &'static str>
+pub fn unscented<N: RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Result<(Vec<OVector<N, D>>, N), &'static str>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
     let sigma = xX.X.clone().cholesky().ok_or("unscented X not PSD")?.l() * scale.sqrt();
 
     // Generate UU with the same sample Mean and Covariance
-    let mut UU: Vec<VectorN<N, D>> = Vec::with_capacity(2 * xX.x.nrows() + 1);
+    let mut UU: Vec<OVector<N, D>> = Vec::with_capacity(2 * xX.x.nrows() + 1);
     UU.push(xX.x.clone());
 
     for c in 0..xX.x.nrows() {
@@ -121,7 +121,7 @@ pub fn unscented<N: RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Resu
     Ok((UU, rcond::rcond_symetric(&xX.X)))
 }
 
-pub fn kalman<N: RealField, D: Dim>(state: &mut KalmanState<N, D>, XX: &Vec<VectorN<N, D>>, scale: N)
+pub fn kalman<N: RealField, D: Dim>(state: &mut KalmanState<N, D>, XX: &Vec<OVector<N, D>>, scale: N)
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>
 {

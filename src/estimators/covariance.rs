@@ -9,13 +9,13 @@
 //! [`KalmanState`]: ../models/struct.KalmanState.html
 
 use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Dim, U1, MatrixN, RealField, VectorN};
+use na::{allocator::Allocator, DefaultAllocator, Const, Dim, RealField, OVector};
 
 use crate::linalg::rcond;
 use crate::matrix::{check_non_negativ};
 use crate::models::{KalmanEstimator, KalmanState, ExtendedLinearObserver, ExtendedLinearPredictor, Estimator};
 use crate::noise::{CorrelatedNoise};
-use nalgebra::MatrixMN;
+use nalgebra::OMatrix;
 
 impl<N: RealField, D: Dim> KalmanState<N, D>
 where
@@ -23,8 +23,8 @@ where
 {
     pub fn new_zero(d: D) -> KalmanState<N, D> {
         KalmanState {
-            x: VectorN::zeros_generic(d, U1),
-            X: MatrixN::zeros_generic(d, d),
+            x: OVector::zeros_generic(d, Const::<1>),
+            X: OMatrix::zeros_generic(d, d),
         }
     }
 }
@@ -33,7 +33,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         Ok(self.x.clone())
     }
 }
@@ -62,8 +62,8 @@ where
 {
     fn predict(
         &mut self,
-        x_pred: &VectorN<N, D>,
-        fx: &MatrixN<N, D>,
+        x_pred: &OVector<N, D>,
+        fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         self.x = x_pred.clone();
@@ -81,8 +81,8 @@ where
 {
     fn observe_innovation(
         &mut self,
-        s: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
+        s: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str> {
 

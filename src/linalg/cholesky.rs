@@ -15,7 +15,7 @@
 
 use nalgebra as na;
 use na::{allocator::Allocator, DefaultAllocator};
-use na::{Dim, MatrixMN, RealField};
+use na::{Dim, OMatrix, RealField};
 
 use super::rcond;
 
@@ -38,7 +38,7 @@ impl<N: RealField> UDU<N> {
     ///
     ///  Additional columns are ignored. The rcond of the original matrix is simply the rcond of its d factor
     ///  Using the d factor is fast and simple, and avoids computing any squares.
-    pub fn UdUrcond<R: Dim, C: Dim>(UD: &MatrixMN<N, R, C>) -> N
+    pub fn UdUrcond<R: Dim, C: Dim>(UD: &OMatrix<N, R, C>) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -48,7 +48,7 @@ impl<N: RealField> UDU<N> {
     /// Estimate the reciprocal condition number for inversion of the original PSD matrix for which U is the factor UU'
     ///
     /// The rcond of the original matrix is simply the square of the rcond of diagonal(UC).
-    pub fn UCrcond<R: Dim, C: Dim>(&self, UC: &MatrixMN<N, R, C>) -> N
+    pub fn UCrcond<R: Dim, C: Dim>(&self, UC: &OMatrix<N, R, C>) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -78,7 +78,7 @@ impl<N: RealField> UDU<N> {
     /// strict_lower_triangle(M) is unmodified
     ///
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
-    pub fn UdUfactor_variant1<R: Dim, C: Dim>(&self, M: &mut MatrixMN<N, R, C>, n: usize) -> N
+    pub fn UdUfactor_variant1<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -131,7 +131,7 @@ impl<N: RealField> UDU<N> {
     /// strict_lower_triangle(M) is unmodified
     ///
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
-    pub fn UdUfactor_variant2<R: Dim, C: Dim>(&self, M: &mut MatrixMN<N, R, C>, n: usize) -> N
+    pub fn UdUfactor_variant2<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -179,7 +179,7 @@ impl<N: RealField> UDU<N> {
     /// Output: M as UC*UC' factor, upper_triangle(M) = UC
     ///
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
-    pub fn UCfactor_n<R: Dim, C: Dim>(&self, M: &mut MatrixMN<N, R, C>, n: usize) -> N
+    pub fn UCfactor_n<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -234,7 +234,7 @@ impl<N: RealField> UDU<N> {
     /// Output: UD: inv(U), inv(d)
     ///
     /// Return: singularity (of d), true iff d has a zero element
-    pub fn UdUinverse<R: Dim, C: Dim>(&self, UD: &mut MatrixMN<N, R, C>) -> bool
+    pub fn UdUinverse<R: Dim, C: Dim>(&self, UD: &mut OMatrix<N, R, C>) -> bool
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -274,7 +274,7 @@ impl<N: RealField> UDU<N> {
     /// Output: U: inv(U)
     ///
     /// Return: singularity (of U), true iff diagonal of U has a zero element
-    pub fn UTinverse<R: Dim, C: Dim>(&self, U: &mut MatrixMN<N, R, C>) -> bool
+    pub fn UTinverse<R: Dim, C: Dim>(&self, U: &mut OMatrix<N, R, C>) -> bool
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -319,7 +319,7 @@ impl<N: RealField> UDU<N> {
     /// Input: M - U'dU factorisation (UD format)
     ///
     /// Output: M - U'dU recomposition (symmetric)
-    pub fn UdUrecompose_transpose<R: Dim, C: Dim>(M: &mut MatrixMN<N, R, C>)
+    pub fn UdUrecompose_transpose<R: Dim, C: Dim>(M: &mut OMatrix<N, R, C>)
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -357,7 +357,7 @@ impl<N: RealField> UDU<N> {
     /// Input: M - UdU' factorisation (UD format)
     ///
     /// Output: M - UdU' recomposition (symmetric)
-    pub fn UdUrecompose<R: Dim, C: Dim>(M: &mut MatrixMN<N, R, C>)
+    pub fn UdUrecompose<R: Dim, C: Dim>(M: &mut OMatrix<N, R, C>)
     where
         DefaultAllocator: Allocator<N, R, C>,
     {

@@ -8,10 +8,10 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented so it can be tested using linearise models.
 
-use na::{allocator::Allocator, DefaultAllocator, U1};
-use na::{Dim, DimAdd, DimSum, VectorN};
-use na::{MatrixMN, RealField};
-use na::{DimMin, DimMinimum, MatrixN};
+use na::{allocator::Allocator, DefaultAllocator};
+use na::{U1, Dim, DimAdd, DimSum, OVector};
+use na::{OMatrix, RealField};
+use na::{DimMin, DimMinimum};
 use na::base::storage::Storage;
 use nalgebra as na;
 use rand::RngCore;
@@ -47,9 +47,9 @@ pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEsti
     /// Prediction with additive noise
     fn predict_fn(
         &mut self,
-        x_pred: &VectorN<f64, D>,
-        f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        fx: &MatrixN<f64, D>,
+        x_pred: &OVector<f64, D>,
+        f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
         where
             DefaultAllocator: Allocator<f64, D, U1> + Allocator<f64, U1>;
@@ -57,10 +57,10 @@ pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEsti
     /// Observation with correlected noise
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str>;
 }
@@ -76,9 +76,9 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for KalmanState<f64, D>
 {
     fn predict_fn(
         &mut self,
-        x_pred: &VectorN<f64, D>,
-        _f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        fx: &MatrixN<f64, D>,
+        x_pred: &OVector<f64, D>,
+        _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         ExtendedLinearPredictor::<f64, D>::predict(self, x_pred, fx, &CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
@@ -86,10 +86,10 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for KalmanState<f64, D>
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str>
     {
@@ -112,9 +112,9 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationState<f64,
 
     fn predict_fn(
         &mut self,
-        x_pred: &VectorN<f64, D>,
-        _f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        fx: &MatrixN<f64, D>,
+        x_pred: &OVector<f64, D>,
+        _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         ExtendedLinearPredictor::<f64, D>::predict(self, x_pred, fx, &CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
@@ -122,10 +122,10 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationState<f64,
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str>
     {
@@ -170,9 +170,9 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<
 
     fn predict_fn(
         &mut self,
-        x_pred: &VectorN<f64, D>,
-        _f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        fx: &MatrixN<f64, D>,
+        x_pred: &OVector<f64, D>,
+        _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         InformationRootState::predict::<QD>(self, x_pred, fx, &noise).unwrap();
@@ -180,10 +180,10 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str>
         where
@@ -207,7 +207,7 @@ pub struct FatUDState<N: RealField, D: Dim>
 impl<N: RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         self.ud.state()
     }
 }
@@ -240,9 +240,9 @@ impl<D: DimAdd<U1>, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUDState<f64
 
     fn predict_fn(
         &mut self,
-        x_pred: &VectorN<f64, D>,
-        _f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        fx: &MatrixN<f64, D>,
+        x_pred: &OVector<f64, D>,
+        _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         self.ud.predict::<QD>(fx, x_pred, noise).unwrap();
@@ -250,10 +250,10 @@ impl<D: DimAdd<U1>, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUDState<f64
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str> {
         if self.obs_uncorrelated {
@@ -262,7 +262,7 @@ impl<D: DimAdd<U1>, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUDState<f64
             self.ud.observe_innovation::<ZD>(s, hx, &noise_single).map(|_rcond| {})
         } else {
             let noise_fac = CorrelatedFactorNoise::from_correlated(&noise)?;
-            let h_normalize = |_h: &mut VectorN<f64, ZD>, _h0: &VectorN<f64, ZD>| {};
+            let h_normalize = |_h: &mut OVector<f64, ZD>, _h0: &OVector<f64, ZD>| {};
             self.ud.observe_linear_correlated::<ZD>(z, hx, h_normalize, &noise_fac).map(|_rcond| {})
         }
     }
@@ -291,7 +291,7 @@ impl<N: RealField, D: Dim> FatUnscentedState<N, D>
 impl<N: RealField, D: Dim> Estimator<N, D> for FatUnscentedState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         return Ok(self.kalman.x.clone());
     }
 }
@@ -331,9 +331,9 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUnscentedState<f64
 
     fn predict_fn(
         &mut self,
-        _x_pred: &VectorN<f64, D>,
-        f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        _fx: &MatrixN<f64, D>,
+        _x_pred: &OVector<f64, D>,
+        f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        _fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         self.kalman.predict_unscented(f, &CorrelatedNoise::from_coupled::<QD>(noise), self.kappa).unwrap();
@@ -341,10 +341,10 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUnscentedState<f64
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        _hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        _hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str> {
         let s = &(z - h(&self.state().unwrap()));
@@ -364,7 +364,7 @@ pub struct FatSampleState<N: RealField, D: Dim>
 impl<N: RealField, D: Dim> Estimator<N, D> for FatSampleState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         self.sample.state()
     }
 }
@@ -403,25 +403,25 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<f64, D
 
     fn predict_fn(
         &mut self,
-        _x_pred: &VectorN<f64, D>,
-        f: fn(&VectorN<f64, D>) -> VectorN<f64, D>,
-        _fx: &MatrixN<f64, D>,
+        _x_pred: &OVector<f64, D>,
+        f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        _fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>)
     {
         // Predict amd sample the noise
         let coupled_with_q_one = CoupledNoise::from_correlated(&CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
         let sampler = sir::normal_noise_sampler_coupled(coupled_with_q_one.G);
-        self.sample.predict_sampled(move |x: &VectorN<f64, D>, rng: &mut dyn RngCore| -> VectorN<f64, D> {
+        self.sample.predict_sampled(move |x: &OVector<f64, D>, rng: &mut dyn RngCore| -> OVector<f64, D> {
             f(&x) + sampler(rng)
         });
     }
 
     fn observe(
         &mut self,
-        z: &VectorN<f64, ZD>,
-        h: fn(&VectorN<f64, D>) -> VectorN<f64, ZD>,
-        _h_normalize: fn(h: &mut VectorN<f64, ZD>, h0: &VectorN<f64, ZD>),
-        _hx: &MatrixMN<f64, ZD, D>,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        _hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &'static str>
     {

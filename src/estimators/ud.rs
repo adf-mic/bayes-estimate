@@ -8,7 +8,7 @@
 
 use nalgebra as na;
 use na::{allocator::Allocator, DefaultAllocator, storage::Storage};
-use na::{Dim, RealField, U1, MatrixMN, MatrixN, VectorN};
+use na::{Const, Dim, U1, RealField, OMatrix, OVector};
 
 use crate::linalg::cholesky::UDU;
 use crate::matrix;
@@ -30,9 +30,9 @@ pub struct UDState<N: RealField, D: Dim>
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// State vector
-    pub x: VectorN<N, D>,
+    pub x: OVector<N, D>,
     /// UD matrix representation of state covariance
-    pub UD: MatrixN<N, D>,
+    pub UD: OMatrix<N, D, D>,
     // UDU instance for factorisations
     udu: UDU<N>,
 }
@@ -44,7 +44,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
     /// Create a UDState for given state dimensions.
     ///
     /// D is the size of states vector and rows in UD.
-    pub fn new(UD: MatrixN<N, D>, x: VectorN<N, D>) -> Self {
+    pub fn new(UD: OMatrix<N, D, D>, x: OVector<N, D>) -> Self {
         assert_eq!(x.nrows(), UD.nrows(), "x rows must be == UD rows");
 
         UDState {
@@ -59,16 +59,16 @@ impl<N: RealField, D: Dim> UDState<N, D>
     /// d is the size of states vector and rows in UD.
     pub fn new_zero(d: D) -> Self {
         UDState {
-            UD: MatrixN::<N, D>::zeros_generic(d, d),
-            x: VectorN::zeros_generic(d, U1),
+            UD: OMatrix::<N, D, D>::zeros_generic(d, d),
+            x: OVector::zeros_generic(d, Const::<1>),
             udu: UDU::new(),
         }
     }
 
     pub fn predict<QD: Dim>(
         &mut self,
-        fx: &MatrixN<N, D>,
-        x_pred: &VectorN<N, D>,
+        fx: &OMatrix<N, D, D>,
+        x_pred: &OVector<N, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
         where
@@ -86,8 +86,8 @@ impl<N: RealField, D: Dim> UDState<N, D>
     //// Return: Minimum rcond of all sequential observe
     pub fn observe_innovation<ZD: Dim>(
         &mut self,
-        s: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
+        s: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &'static str>
         where
@@ -102,7 +102,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
     }
 }
@@ -148,7 +148,7 @@ pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
         DefaultAllocator: Allocator<N, D, D>
 {
     /// Noise covariance
-    pub UD: MatrixN<N, D>
+    pub UD: OMatrix<N, D, D>
 }
 
 impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
@@ -159,7 +159,7 @@ impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
     /// The CorrelatedNoise must be PSD.
     pub fn from_correlated(correlated: &CorrelatedNoise<N, D>) -> Result<Self, &'static str> {
         let udu = UDU::new();
-        let mut ud: MatrixN<N, D> = correlated.Q.clone_owned();
+        let mut ud: OMatrix<N, D, D> = correlated.Q.clone_owned();
         let rcond = udu.UdUfactor_variant2(&mut ud, correlated.Q.nrows());
         check_non_negativ(rcond, "Q not PSD")?;
 
@@ -179,9 +179,9 @@ impl<N: RealField, D: Dim> UDState<N, D>
     /// Return: Minimum rcond of all sequential observations
     pub fn observe_linear_correlated<ZD: Dim>(
         &mut self,
-        z: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
-        h_normalize: fn(&mut VectorN<N, ZD>, &VectorN<N, ZD>),
+        z: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
+        h_normalize: fn(&mut OVector<N, ZD>, &OVector<N, ZD>),
         noise_factor: &CorrelatedFactorNoise<N, ZD>,
     ) -> Result<N, &'static str>
         where
@@ -252,10 +252,10 @@ pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>>,
 {
-    pub G: MatrixMN<N, D, QD>,
-    pub d: VectorN<N, DimSum<D, QD>>,
-    pub dv: VectorN<N, DimSum<D, QD>>,
-    pub v: VectorN<N, DimSum<D, QD>>,
+    pub G: OMatrix<N, D, QD>,
+    pub d: OVector<N, DimSum<D, QD>>,
+    pub dv: OVector<N, DimSum<D, QD>>,
+    pub v: OVector<N, DimSum<D, QD>>,
 }
 
 /// Observe Scratch.
@@ -265,9 +265,9 @@ pub struct ObserveScratch<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<N, D>,
 {
-    pub w: VectorN<N, D>,
-    pub a: VectorN<N, D>,
-    pub b: VectorN<N, D>,
+    pub w: OVector<N, D>,
+    pub a: OVector<N, D>,
+    pub b: OVector<N, D>,
 }
 
 impl<N: RealField, D: Dim> UDState<N, D>
@@ -282,27 +282,27 @@ impl<N: RealField, D: Dim> UDState<N, D>
         // x + qd rows
         let xqd_size = self.UD.data.shape().1.add(qd);
         PredictScratch {
-            G: MatrixMN::zeros_generic(self.UD.data.shape().0, qd),
-            d: VectorN::zeros_generic(xqd_size, U1),
-            dv: VectorN::zeros_generic(xqd_size, U1),
-            v: VectorN::zeros_generic(xqd_size, U1),
+            G: OMatrix::zeros_generic(self.UD.data.shape().0, qd),
+            d: OVector::zeros_generic(xqd_size, Const::<1>),
+            dv: OVector::zeros_generic(xqd_size, Const::<1>),
+            v: OVector::zeros_generic(xqd_size, Const::<1>),
         }
     }
 
     pub fn new_observe_scratch(&self) -> ObserveScratch<N, D> {
         let x_size = self.x.data.shape().0;
         ObserveScratch {
-            w: VectorN::zeros_generic(x_size, U1),
-            a: VectorN::zeros_generic(x_size, U1),
-            b: VectorN::zeros_generic(x_size, U1),
+            w: OVector::zeros_generic(x_size, Const::<1>),
+            a: OVector::zeros_generic(x_size, Const::<1>),
+            b: OVector::zeros_generic(x_size, Const::<1>),
         }
     }
 
     pub fn predict_use_scratch<QD: Dim>(
         &mut self,
         scratch: &mut PredictScratch<N, D, QD>,
-        x_pred: &VectorN<N, D>,
-        fx: &MatrixN<N, D>,
+        x_pred: &OVector<N, D>,
+        fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
         where
@@ -319,8 +319,8 @@ impl<N: RealField, D: Dim> UDState<N, D>
     pub fn observe_innovation_use_scratch<ZD: Dim>(
         &mut self,
         scratch: &mut ObserveScratch<N, D>,
-        s: &VectorN<N, ZD>,
-        hx: &MatrixMN<N, ZD, D>,
+        s: &OVector<N, ZD>,
+        hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &'static str>
         where
@@ -356,9 +356,9 @@ impl<N: RealField, D: Dim> UDState<N, D>
     fn predictGq<QD: Dim>(
         &mut self,
         scratch: &mut PredictScratch<N, D, QD>,
-        Fx: &MatrixN<N, D>,
-        G: &MatrixMN<N, D, QD>,
-        q: &VectorN<N, QD>,
+        Fx: &OMatrix<N, D, D>,
+        G: &OMatrix<N, D, QD>,
+        q: &OVector<N, QD>,
     ) -> N
         where
             D: DimAdd<QD>,

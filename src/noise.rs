@@ -4,11 +4,11 @@
 //!
 //! Linear Noise models are represented as structs.
 
-use na::{allocator::Allocator, DefaultAllocator, Dim, MatrixMN, MatrixN, VectorN};
+use na::{allocator::Allocator, DefaultAllocator, Const, Dim, OMatrix, OVector};
 use na::SimdRealField;
 use na::storage::Storage;
 use nalgebra as na;
-use nalgebra::{RealField, U1};
+use nalgebra::{RealField};
 
 use crate::cholesky::UDU;
 use crate::matrix;
@@ -22,7 +22,7 @@ pub struct UncorrelatedNoise<N: SimdRealField, QD: Dim>
         DefaultAllocator: Allocator<N, QD>
 {
     /// Noise variance
-    pub q: VectorN<N, QD>,
+    pub q: OVector<N, QD>,
 }
 
 /// Additive noise.
@@ -33,7 +33,7 @@ pub struct CorrelatedNoise<N: SimdRealField, D: Dim>
         DefaultAllocator: Allocator<N, D, D>
 {
     /// Noise covariance
-    pub Q: MatrixN<N, D>
+    pub Q: OMatrix<N, D, D>
 }
 
 /// Additive noise.
@@ -45,9 +45,9 @@ pub struct CoupledNoise<N: RealField, D: Dim, QD: Dim>
         DefaultAllocator: Allocator<N, D, QD> + Allocator<N, QD>,
 {
     /// Noise variance
-    pub q: VectorN<N, QD>,
+    pub q: OVector<N, QD>,
     /// Noise coupling
-    pub G: MatrixMN<N, D, QD>,
+    pub G: OMatrix<N, D, QD>,
 }
 
 impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
@@ -59,7 +59,7 @@ impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
     where
         DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD>
     {
-        let mut Q = MatrixMN::zeros_generic(coupled.G.data.shape().0, coupled.G.data.shape().0);
+        let mut Q = OMatrix::zeros_generic(coupled.G.data.shape().0, coupled.G.data.shape().0);
         matrix::quadform_tr(&mut Q, N::one(), &coupled.G, &coupled.q, N::one());
         CorrelatedNoise {
             Q
@@ -75,7 +75,7 @@ where
     pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, QD>) -> Self {
         let z_size = uncorrelated.q.data.shape().0;
         let mut correlated = CorrelatedNoise {
-            Q: MatrixMN::zeros_generic(z_size, z_size)
+            Q: OMatrix::zeros_generic(z_size, z_size)
         };
         for i in 0..uncorrelated.q.nrows() {
             correlated.Q[(i,i)] = uncorrelated.q[i];
@@ -101,7 +101,7 @@ impl<N: RealField, D: Dim> CoupledNoise<N, D, D>
         uc.fill_lower_triangle(N::zero(), 1);
 
         Ok(CoupledNoise {
-            q: VectorN::repeat_generic(uc.data.shape().0, U1, N::one()),
+            q: OVector::repeat_generic(uc.data.shape().0, Const::<1>, N::one()),
             G: uc
         })
     }

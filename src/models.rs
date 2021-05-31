@@ -6,7 +6,7 @@
 //! Common Bayesian discrete system estimation operations are defined as traits.
 
 use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Dim, MatrixMN, MatrixN, VectorN};
+use na::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector};
 use na::{SimdRealField};
 use crate::noise::CorrelatedNoise;
 
@@ -19,9 +19,9 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// State vector
-    pub x: VectorN<N, D>,
+    pub x: OVector<N, D>,
     /// State covariance matrix (symmetric positive semi-definite)
-    pub X: MatrixN<N, D>,
+    pub X: OMatrix<N, D, D>,
 }
 
 /// Information state.
@@ -34,9 +34,9 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Information state vector
-    pub i: VectorN<N, D>,
+    pub i: OVector<N, D>,
     /// Information matrix (symmetric positive semi-definite)
-    pub I: MatrixN<N, D>,
+    pub I: OMatrix<N, D, D>,
 }
 
 /// A state estimator.
@@ -45,7 +45,7 @@ pub trait Estimator<N: SimdRealField, D: Dim>
         DefaultAllocator: Allocator<N, D>,
 {
     /// The estimator's estimate of the system's state.
-    fn state(&self) -> Result<VectorN<N, D>, &'static str>;
+    fn state(&self) -> Result<OVector<N, D>, &'static str>;
 }
 
 /// A Kalman estimator.
@@ -72,8 +72,8 @@ where
     /// Uses a non-linear state prediction with linear estimation model with additive noise.
     fn predict(
         &mut self,
-        x_pred: &VectorN<N, D>,
-        Fx: &MatrixN<N, D>, // State tramsition matrix
+        x_pred: &OVector<N, D>,
+        Fx: &OMatrix<N, D, D>, // State tramsition matrix
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str>;
 }
@@ -89,8 +89,8 @@ where
     /// Uses a non-linear state observation with linear estimation model with additive noise.
     fn observe_innovation(
         &mut self,
-        s: &VectorN<N, ZD>,
-        Hx: &MatrixMN<N, ZD, D>, // Observation matrix
+        s: &OVector<N, ZD>,
+        Hx: &OMatrix<N, ZD, D>, // Observation matrix
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str>;
 }

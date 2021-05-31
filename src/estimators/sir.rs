@@ -25,11 +25,10 @@
 //!   likelihoods have a large range. Resampling becomes ill conditioned for these samples.
 
 
-use na::{DefaultAllocator, Dim, MatrixN, RealField, U1, VectorN};
+use na::{DefaultAllocator, Const, Dim, U1, OMatrix, OVector, RealField};
 use na::allocator::Allocator;
 use na::storage::Storage;
 use nalgebra as na;
-use nalgebra::MatrixMN;
 use num_traits::{Pow, ToPrimitive};
 use num_traits::real::Real;
 use rand_core::RngCore;
@@ -54,7 +53,7 @@ where
 }
 
 /// State samples.
-pub type Samples<N, D> = Vec<VectorN<N, D>>;
+pub type Samples<N, D> = Vec<OVector<N, D>>;
 
 /// likelihoods.
 pub type Likelihoods = Vec<f32>;
@@ -84,7 +83,7 @@ where
     }
 
     /// Predict sample state using a state prediction function 'f'.
-    pub fn predict(&mut self, f: fn(&VectorN<N, D>) -> VectorN<N, D>)
+    pub fn predict(&mut self, f: fn(&OVector<N, D>) -> OVector<N, D>)
     {
         self.s.iter_mut().for_each(|el|{
             el.copy_from(&f(el))
@@ -93,7 +92,7 @@ where
 
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
-    pub fn predict_sampled(&mut self, f: impl Fn(&VectorN<N, D>, &mut dyn RngCore) -> VectorN<N, D>)
+    pub fn predict_sampled(&mut self, f: impl Fn(&OVector<N, D>, &mut dyn RngCore) -> OVector<N, D>)
     {
         // Predict particles s using supplied prediction function
         for si in 0..self.s.len() {
@@ -106,7 +105,7 @@ where
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
     where
-        LikelihoodFn: Fn(&VectorN<N, D>) -> f32,
+        LikelihoodFn: Fn(&OVector<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in self.s.iter() {
@@ -153,10 +152,10 @@ impl<N: RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
     where
         DefaultAllocator: Allocator<N, D>,
 {
-    fn state(&self) -> Result<VectorN<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
         // Mean of distribution: mean of particles
         let s_shape = self.s[0].data.shape();
-        let mut x = VectorN::zeros_generic(s_shape.0, s_shape.1);
+        let mut x = OVector::zeros_generic(s_shape.0, s_shape.1);
         for s in self.s.iter() {
             x += s;
         }
@@ -410,7 +409,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         }
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X.clone() })?;
         let sampler = normal_noise_sampler_coupled(coupled_noise.G);
-        self.predict_sampled(move |x: &VectorN<N,D>, rng: &mut dyn RngCore| -> VectorN<N,D> {
+        self.predict_sampled(move |x: &OVector<N,D>, rng: &mut dyn RngCore| -> OVector<N,D> {
             x + sampler(rng)
         });
 
@@ -421,7 +420,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
         let x = self.state()?;
         // Covariance of distribution: covariance of particles
         let s_shape = self.s[0].data.shape();
-        let mut xx = MatrixN::zeros_generic(s_shape.0, s_shape.0);
+        let mut xx = OMatrix::zeros_generic(s_shape.0, s_shape.0);
 
         for s in self.s.iter() {
             let sx = s - &x;
@@ -437,36 +436,36 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
 /// Generate as sampling function for normally distributed noise.
 ///
 /// 'std_dev' standard deviation of normally distributed noise.
-pub fn normal_noise_sampler<N: RealField, D: Dim>(std_dev: VectorN<N, D>) -> impl Fn(&mut dyn RngCore) -> VectorN<N,D>
+pub fn normal_noise_sampler<N: RealField, D: Dim>(std_dev: OVector<N, D>) -> impl Fn(&mut dyn RngCore) -> OVector<N,D>
     where
         DefaultAllocator: Allocator<N, D>,
 {
     // Sample with the coupled noise deviation
-    move |rng: &mut dyn RngCore| -> VectorN<N,D> {
+    move |rng: &mut dyn RngCore| -> OVector<N,D> {
         let rnormal = StandardNormal.sample_iter(rng)
             .enumerate()
             .map(|(i, n): (usize, f32)| {N::from_f32(n).unwrap() * std_dev[i]}).
             take(std_dev.nrows());
-        VectorN::from_iterator_generic(std_dev.data.shape().0, U1, rnormal)
+        OVector::from_iterator_generic(std_dev.data.shape().0, Const::<1>, rnormal)
     }
 }
 
 /// Generate as sampling function for normally distributed coupled noise.
-pub fn normal_noise_sampler_coupled<N: RealField, D: Dim, ND: Dim>(coupleing: MatrixMN<N, D, ND>) -> impl Fn(&mut dyn RngCore) -> VectorN<N,D>
+pub fn normal_noise_sampler_coupled<N: RealField, D: Dim, ND: Dim>(coupleing: OMatrix<N, D, ND>) -> impl Fn(&mut dyn RngCore) -> OVector<N,D>
     where
         DefaultAllocator: Allocator<N, D, ND> + Allocator<N, D> + Allocator<N, ND>,
 {
     // Sample with the coupled noise deviation
-    move |rng: &mut dyn RngCore| -> VectorN<N,D> {
+    move |rng: &mut dyn RngCore| -> OVector<N,D> {
         let rnormal = StandardNormal.sample_iter(rng).map(|n: f32| {N::from_f32(n).unwrap()}).take(coupleing.ncols());
-        let n = VectorN::from_iterator_generic(coupleing.data.shape().1, U1, rnormal);
+        let n = OVector::from_iterator_generic(coupleing.data.shape().1, Const::<1>, rnormal);
         &coupleing * n
     }
 }
 
 pub fn gaussian_observation_likelihood<'r, N: RealField + ToPrimitive, D: Dim, ZD: Dim>(
-    z: &'r VectorN<N, ZD>, h: fn(&VectorN<N, D>) -> VectorN<N, ZD>,
-    noise: &CorrelatedNoise<N, ZD>) -> impl Fn(&VectorN<N, D>) -> f32 + 'r
+    z: &'r OVector<N, ZD>, h: fn(&OVector<N, D>) -> OVector<N, ZD>,
+    noise: &CorrelatedNoise<N, ZD>) -> impl Fn(&OVector<N, D>) -> f32 + 'r
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>
 {
@@ -476,7 +475,7 @@ pub fn gaussian_observation_likelihood<'r, N: RealField + ToPrimitive, D: Dim, Z
     let zinv_diagonal = cholesky.l_dirty().iter().step_by(noise.Q.nrows()+1);
     let determinate_zinv = zinv_diagonal.fold(N::one(), |prod: N, n: &N| prod * *n).to_f32().unwrap();
 
-    move |x: &VectorN<N, D>| -> f32 {
+    move |x: &OVector<N, D>| -> f32 {
         let innov = z - h(x);
         let logl = innov.dot(&(&zinv * &innov)).to_f32().unwrap();
         (-0.5 * (logl + determinate_zinv.ln())).exp()

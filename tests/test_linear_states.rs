@@ -1,4 +1,4 @@
-use nalgebra::{MatrixN, U2, Vector2};
+use nalgebra::{OMatrix, Const, Vector2};
 
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::ud::UDState;
@@ -8,7 +8,7 @@ use bayes_estimate::models::KalmanEstimator;
 #[test]
 fn test_init_matches_state() {
     let mut udstate = UDState::new(
-        MatrixN::<f64, U2>::new(1., 3., 0., 2.),
+        OMatrix::<f64, Const::<2>, Const::<2>>::new(1., 3., 0., 2.),
         Vector2::new(4., 5.)
     );
     println!("UD {:} {:}", udstate.x, udstate.UD);
@@ -19,12 +19,12 @@ fn test_init_matches_state() {
     udstate.init(&kalman_state).unwrap();
     assert_kalman_eq(&kalman_state, &udstate.kalman_state().unwrap());
 
-    let mut information_state = InformationState::new_zero(U2);
+    let mut information_state = InformationState::new_zero(Const::<2>);
     information_state.init(&kalman_state).unwrap();
     println!("Information {:} {:}", information_state.i, information_state.I);
     assert_kalman_eq(&kalman_state, &information_state.kalman_state().unwrap());
 
-    let mut information_root_state = InformationRootState::new_zero(U2);
+    let mut information_root_state = InformationRootState::new_zero(Const::<2>);
     information_root_state.init(&kalman_state).unwrap();
     println!("InformationRoot from Kalman {:} {:}", information_root_state.r, information_root_state.R);
     assert_kalman_eq(&kalman_state, &information_root_state.kalman_state().unwrap());
@@ -36,7 +36,7 @@ fn test_init_matches_state() {
     assert_information_eq(&information_state, &information_root_state.information_state().unwrap());
 }
 
-fn assert_kalman_eq(expect: &KalmanState<f64, U2>, actual: &KalmanState<f64, U2>, )
+fn assert_kalman_eq(expect: &KalmanState<f64, Const::<2>>, actual: &KalmanState<f64, Const::<2>>, )
 {
     approx::assert_relative_eq!(actual.x[0], expect.x[0], max_relative = 0.00000001);
     approx::assert_relative_eq!(actual.x[1], expect.x[1], max_relative = 0.01);
@@ -47,7 +47,7 @@ fn assert_kalman_eq(expect: &KalmanState<f64, U2>, actual: &KalmanState<f64, U2>
     approx::assert_abs_diff_eq!(actual.X[(1,1)], expect.X[(1,1)], epsilon = 0.000001);
 }
 
-fn assert_information_eq(expect: &InformationState<f64, U2>, actual: &InformationState<f64, U2>, )
+fn assert_information_eq(expect: &InformationState<f64, Const::<2>>, actual: &InformationState<f64, Const::<2>>, )
 {
     approx::assert_relative_eq!(actual.i[0], expect.i[0], max_relative = 0.00000001);
     approx::assert_relative_eq!(actual.i[1], expect.i[1], max_relative = 0.01);
