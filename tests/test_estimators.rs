@@ -375,7 +375,7 @@ pub mod rtheta {
         };
 
         // True position
-        let truth = Vector2::new(1., 0.);
+        const TRUTH: Vector2<f64> = Vector2::new(1., 0.);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
         const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
@@ -402,7 +402,7 @@ pub mod rtheta {
             println!("pred={:.6}{:.6}", pp.x, pp.X);
             est.trace_state();
 
-            let z = h(&truth);
+            let z = h(&TRUTH);
             let hx = hx(&pp.x);
             est.observe(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
 
@@ -415,7 +415,7 @@ pub mod rtheta {
         }
 
         let est_state = Estimator::state(est).unwrap();
-        let z = h(&truth);
+        let z = h(&TRUTH);
         let hx = hx(&est_state);
         est.observe(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
 
