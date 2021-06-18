@@ -6,17 +6,15 @@
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, OMatrix, RealField, OVector, QR};
-use na::{SimdRealField, Const, Dim, U1};
-use na::{DimAdd, DimSum, DimMinimum, DimMin};
-use na::storage::Storage;
+use nalgebra::{OMatrix, OVector, QR, RealField};
+use nalgebra::{allocator::Allocator,DefaultAllocator,  Const, U1, Dim, DimMin, DimMinimum, DimSum, DimAdd};
+use nalgebra::storage::Storage;
 
-use crate::linalg::cholesky::UDU;
-use crate::models::{KalmanState, InformationState, KalmanEstimator, ExtendedLinearObserver, Estimator};
-use crate::noise::{CorrelatedNoise, CoupledNoise};
 use crate::linalg::cholesky;
-use crate::matrix::{check_positive};
+use crate::linalg::cholesky::UDU;
+use crate::matrix::check_positive;
+use crate::models::{Estimator, ExtendedLinearObserver, InformationState, KalmanEstimator, KalmanState};
+use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 /// Information State.
 ///
@@ -24,7 +22,7 @@ use crate::matrix::{check_positive};
 /// For a given [KalmanState] the information root state inverse(R).inverse(R)' == X, r == R.x
 /// For a given [InformationState] the information root state R'.R == I, r == invserse(R).i
 #[derive(PartialEq, Clone)]
-pub struct InformationRootState<N: SimdRealField, D: Dim>
+pub struct InformationRootState<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {

@@ -9,14 +9,12 @@
 //! Unscented transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 //! Implements the classic Duplex 'Unscented' transform.
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Dim, RealField, U1, OVector, storage::Storage};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OVector, RealField, storage::Storage, U1};
 
-use crate::models::KalmanState;
-use crate::noise::{CorrelatedNoise};
 use crate::linalg::rcond;
 use crate::matrix::quadform_tr_x;
-
+use crate::models::KalmanState;
+use crate::noise::CorrelatedNoise;
 
 impl<N: RealField, D: Dim> KalmanState<N, D>
     where

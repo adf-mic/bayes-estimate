@@ -11,12 +11,11 @@
 //!
 //! [`InformationState`]: ../models/struct.InformationState.html
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, storage::Storage, Const, Dim, OMatrix, RealField, OVector};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, storage::Storage};
 
 use crate::linalg::rcond;
-use crate::matrix::{check_positive};
-use crate::models::{InformationState, KalmanEstimator, KalmanState, ExtendedLinearPredictor, Estimator, ExtendedLinearObserver};
+use crate::matrix::check_positive;
+use crate::models::{Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 impl<N: RealField, D: Dim> InformationState<N, D>

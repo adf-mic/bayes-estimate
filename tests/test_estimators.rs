@@ -5,11 +5,8 @@
 //!
 //! Tests are performed with Dynamic matrices and matrices with fixed dimensions.
 
-use na::{Const, Dim, Dynamic};
-use na::DVector;
-use na::Vector2;
-use nalgebra as na;
-use nalgebra::{DefaultAllocator, Matrix, OMatrix, RealField};
+use nalgebra::{DefaultAllocator, Const, Dim, Dynamic};
+use nalgebra::{Matrix, OMatrix, Vector2, DVector, RealField};
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 
@@ -253,17 +250,15 @@ pub mod simple {
 pub mod rtheta {
     use std::f64::consts::PI;
 
-    use na::{allocator::Allocator, DefaultAllocator, Const, Dim, U1, U2};
-    use na::{Matrix2, Matrix3, Matrix3x2, Vector2, Vector3, OVector};
-    use na::base::storage::Storage;
-    use nalgebra as na;
+    use nalgebra::{allocator::Allocator, DefaultAllocator, Const, Dim, U1, U2};
+    use nalgebra::{Matrix2, Matrix3, Matrix3x2, Vector2, Vector3, OVector, OMatrix, matrix};
+    use nalgebra::base::storage::Storage;
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState, Estimator};
     use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
 
     use super::fat_estimators::*;
     use super::new_copy;
-    use nalgebra::OMatrix;
 
     const NOISE_MODEL: bool = true;
 
@@ -356,11 +351,11 @@ pub mod rtheta {
     {
         let d = est.dim();
 
-        let linear_pred_model = new_copy(d, d, Matrix3::new(
-            1., 0.1, 0.,
-            0., 0.9, 0.,
-            0., 0., 1.,
-        ));
+        let linear_pred_model = new_copy(d, d, matrix![
+            1., 0.1, 0.;
+            0., 0.9, 0.;
+            0., 0., 1.
+        ]);
         let additive_noise = CoupledNoise {
             q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
             G: new_copy(d, Const::<2>, Matrix3x2::new(

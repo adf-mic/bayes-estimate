@@ -1,7 +1,6 @@
-use na::storage::{Storage, StorageMut};
-use na::{Dim, Matrix, RealField, SquareMatrix, Vector};
-use nalgebra as na;
+use nalgebra::{Dim, Matrix, RealField, SquareMatrix, Vector};
 use nalgebra::constraint::{DimEq, ShapeConstraint};
+use nalgebra::storage::{Storage, StorageMut};
 
 /// Computes the quadratic form `self = alpha * lhs * mid * lhs.transpose() + beta * self`.
 ///

@@ -8,12 +8,13 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented so it can be tested using linearise models.
 
-use na::{allocator::Allocator, DefaultAllocator};
-use na::{U1, Dim, DimAdd, DimSum, OVector};
-use na::{OMatrix, RealField};
-use na::{DimMin, DimMinimum};
-use na::base::storage::Storage;
-use nalgebra as na;
+use std::iter::StepBy;
+
+use nalgebra::{allocator::Allocator, DefaultAllocator, storage::Storage};
+use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
+use nalgebra::{OMatrix, OVector, RealField};
+use nalgebra::{Matrix, Scalar};
+use nalgebra::iter::MatrixIter;
 use rand::RngCore;
 
 use bayes_estimate::estimators::information_root::InformationRootState;
@@ -24,9 +25,6 @@ use bayes_estimate::models::{
     InformationState, KalmanEstimator, KalmanState,
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
-use nalgebra::{Matrix, Scalar};
-use nalgebra::iter::MatrixIter;
-use std::iter::StepBy;
 
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEstimator<f64, D>

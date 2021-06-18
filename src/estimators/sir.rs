@@ -25,10 +25,9 @@
 //!   likelihoods have a large range. Resampling becomes ill conditioned for these samples.
 
 
-use na::{DefaultAllocator, Const, Dim, U1, OMatrix, OVector, RealField};
-use na::allocator::Allocator;
-use na::storage::Storage;
-use nalgebra as na;
+use nalgebra::{Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
+use nalgebra::allocator::Allocator;
+use nalgebra::storage::Storage;
 use num_traits::{Pow, ToPrimitive};
 use num_traits::real::Real;
 use rand_core::RngCore;

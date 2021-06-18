@@ -5,16 +5,15 @@
 //! Linear models are represented as structs.
 //! Common Bayesian discrete system estimation operations are defined as traits.
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector};
-use na::{SimdRealField};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+
 use crate::noise::CorrelatedNoise;
 
 /// Kalman state.
 ///
 /// Linear representation as a state vector and the state covariance (symmetric positive semi-definite) matrix.
 #[derive(PartialEq, Clone)]
-pub struct KalmanState<N: SimdRealField, D: Dim>
+pub struct KalmanState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -29,7 +28,7 @@ where
 /// Linear representation as a information state vector and the information (symmetric positive semi-definite) matrix.
 /// For a given [KalmanState] the information state I == inverse(X), i == I.x
 #[derive(PartialEq, Clone)]
-pub struct InformationState<N: SimdRealField, D: Dim>
+pub struct InformationState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -40,7 +39,7 @@ where
 }
 
 /// A state estimator.
-pub trait Estimator<N: SimdRealField, D: Dim>
+pub trait Estimator<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<N, D>,
 {
@@ -51,7 +50,7 @@ pub trait Estimator<N: SimdRealField, D: Dim>
 /// A Kalman estimator.
 ///
 /// The linear Kalman state representation x,X is used to represent the system.
-pub trait KalmanEstimator<N: SimdRealField, D: Dim>
+pub trait KalmanEstimator<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -65,7 +64,7 @@ where
 /// An extended linear predictor.
 ///
 /// Uses a non-linear state prediction with linear estimation model with additive noise.
-pub trait ExtendedLinearPredictor<N: SimdRealField, D: Dim>
+pub trait ExtendedLinearPredictor<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
@@ -81,7 +80,7 @@ where
 /// A extended linear observer with correlated observation noise.
 ///
 /// Uses a non-linear state observation with linear estimation model with additive noise.
-pub trait ExtendedLinearObserver<N: SimdRealField, D: Dim, ZD: Dim>
+pub trait ExtendedLinearObserver<N: RealField, D: Dim, ZD: Dim>
 where
     DefaultAllocator:
         Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, ZD>

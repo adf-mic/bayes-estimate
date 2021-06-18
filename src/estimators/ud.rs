@@ -6,17 +6,14 @@
 //!
 //! The linear representation can also be used for non-linear system by using linearised forms of the system model.
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, storage::Storage};
-use na::{Const, Dim, U1, RealField, OMatrix, OVector};
+use nalgebra::{allocator::Allocator, DefaultAllocator, storage::Storage};
+use nalgebra::{U1, Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField};
 
 use crate::linalg::cholesky::UDU;
 use crate::matrix;
-use crate::models::{KalmanEstimator, KalmanState, Estimator};
-use crate::noise::{UncorrelatedNoise, CoupledNoise, CorrelatedNoise};
-use nalgebra::{DimAdd, DimSum};
-use crate::matrix::{check_non_negativ};
-
+use crate::matrix::check_non_negativ;
+use crate::models::{Estimator, KalmanEstimator, KalmanState};
+use crate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 
 /// UD State representation.
 ///

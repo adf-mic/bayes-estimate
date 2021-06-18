@@ -8,14 +8,12 @@
 //!
 //! [`KalmanState`]: ../models/struct.KalmanState.html
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator, Const, Dim, RealField, OVector};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::linalg::rcond;
-use crate::matrix::{check_non_negativ};
-use crate::models::{KalmanEstimator, KalmanState, ExtendedLinearObserver, ExtendedLinearPredictor, Estimator};
-use crate::noise::{CorrelatedNoise};
-use nalgebra::OMatrix;
+use crate::matrix::check_non_negativ;
+use crate::models::{Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState};
+use crate::noise::CorrelatedNoise;
 
 impl<N: RealField, D: Dim> KalmanState<N, D>
 where

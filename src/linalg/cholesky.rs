@@ -13,9 +13,7 @@
 //! LD format of LdL' factor
 //! strict_lower_triangle(LD) = strict_lower_triangle(L), diagonal(LD) = d, strict_upper_triangle(LD) ignored or zeroed
 
-use nalgebra as na;
-use na::{allocator::Allocator, DefaultAllocator};
-use na::{Dim, OMatrix, RealField};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 
 use super::rcond;
 

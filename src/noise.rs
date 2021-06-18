@@ -4,11 +4,7 @@
 //!
 //! Linear Noise models are represented as structs.
 
-use na::{allocator::Allocator, DefaultAllocator, Const, Dim, OMatrix, OVector};
-use na::SimdRealField;
-use na::storage::Storage;
-use nalgebra as na;
-use nalgebra::{RealField};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, storage::Storage};
 
 use crate::cholesky::UDU;
 use crate::matrix;
@@ -17,7 +13,7 @@ use crate::matrix::check_non_negativ;
 /// Additive noise.
 ///
 /// Noise represented as a the noise variance vector.
-pub struct UncorrelatedNoise<N: SimdRealField, QD: Dim>
+pub struct UncorrelatedNoise<N: RealField, QD: Dim>
     where
         DefaultAllocator: Allocator<N, QD>
 {
@@ -28,7 +24,7 @@ pub struct UncorrelatedNoise<N: SimdRealField, QD: Dim>
 /// Additive noise.
 ///
 /// Noise represented as a the noise covariance matrix.
-pub struct CorrelatedNoise<N: SimdRealField, D: Dim>
+pub struct CorrelatedNoise<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<N, D, D>
 {
@@ -67,7 +63,7 @@ impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
     }
 }
 
-impl<'a, N: SimdRealField, QD: Dim> CorrelatedNoise<N, QD>
+impl<'a, N: RealField, QD: Dim> CorrelatedNoise<N, QD>
 where
     DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, QD>
 {
