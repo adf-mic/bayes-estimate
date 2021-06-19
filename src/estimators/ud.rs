@@ -117,7 +117,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
         // Factorise X into UD
         let rows = self.UD.nrows();
         self.UD.copy_from(&state.X);
-        let rcond = self.udu.UdUfactor_variant2(&mut self.UD, rows);
+        let rcond = self.udu.UdUfactor(&mut self.UD, rows);
         matrix::check_non_negativ(rcond, "X not PSD")?;
 
         Ok(())
@@ -157,7 +157,7 @@ impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
     pub fn from_correlated(correlated: &CorrelatedNoise<N, D>) -> Result<Self, &'static str> {
         let udu = UDU::new();
         let mut ud: OMatrix<N, D, D> = correlated.Q.clone_owned();
-        let rcond = udu.UdUfactor_variant2(&mut ud, correlated.Q.nrows());
+        let rcond = udu.UdUfactor(&mut ud, correlated.Q.nrows());
         check_non_negativ(rcond, "Q not PSD")?;
 
         Ok(CorrelatedFactorNoise{ UD: ud })

@@ -12,6 +12,9 @@
 //! strict_upper_triangle(UD) = strict_upper_triangle(U), diagonal(UD) = d, strict_lower_triangle(UD) ignored or zeroed
 //! LD format of LdL' factor
 //! strict_lower_triangle(LD) = strict_lower_triangle(L), diagonal(LD) = d, strict_upper_triangle(LD) ignored or zeroed
+//!
+//! Reference
+//! G+A: "Kalman filtering Theory and Practice" Mohinder S. Grewal, Angus P. Andrews QA402.3.G695 1995
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 
@@ -60,63 +63,9 @@ impl<N: RealField> UDU<N> {
         }
     }
 
-    /// In place Modified upper triangular Cholesky factor of a Positive definite or semi-definite matrix M.
-    ///
-    /// Reference: A+G p.218 Upper Cholesky algorithm modified for UdU'
-    ///
-    /// Numerical stability may not be as good as M(k,i) is updated from previous results.
-    /// Algorithm has poor locality of reference and avoided for large matrices.
-    /// Infinity values on the diagonal can be factorised.
-    ///
-    /// Input: M, n=last column to be included in factorisation, Strict lower triangle of M is ignored in computation
-    ///
-    /// Output: M as UdU' factor
-    ///
-    /// strict_upper_triangle(M) = strict_upper_triangle(U), /// diagonal(M) = d,
-    /// strict_lower_triangle(M) is unmodified
-    ///
-    /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
-    pub fn UdUfactor_variant1<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
-    where
-        DefaultAllocator: Allocator<N, R, C>,
-    {
-        for j in (0..n).rev() {
-            let mut d = M[(j, j)];
-
-            // Diagonal element
-            if d > self.zero {
-                // Positive definite
-                d = self.one / d;
-
-                for i in 0..j {
-                    let e = M[(i, j)];
-                    M[(i, j)] = d * e;
-                    for k in 0..=i {
-                        let mut Mk = M.row_mut(k);
-                        let t = e * Mk[j];
-                        Mk[i] -= t;
-                    }
-                }
-            } else if d == self.zero {
-                // Possibly semi-definite, check not negative
-                for i in 0..j {
-                    if M[(i, j)] != self.zero {
-                        return self.minus_one;
-                    }
-                }
-            } else {
-                // Negative
-                return self.minus_one;
-            }
-        }
-
-        // Estimate the reciprocal condition number
-        UDU::UdUrcond(M)
-    }
-
     /// In place modified upper triangular Cholesky factor of a Positive definite or semi-definite matrix M
     ///
-    /// Reference: A+G p.219 right side of table
+    /// Reference: G+A p.219 right side of table
     ///
     /// Algorithm has good locality of reference and preferable for large matrices.
     /// Infinity values on the diagonal cannot be factorised
@@ -129,7 +78,7 @@ impl<N: RealField> UDU<N> {
     /// strict_lower_triangle(M) is unmodified
     ///
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
-    pub fn UdUfactor_variant2<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
+    pub fn UdUfactor<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -170,9 +119,9 @@ impl<N: RealField> UDU<N> {
 
     /// In place upper triangular Cholesky factor of a Positive definite or semi-definite matrix M.
     ///
-    /// Reference: A+G p.218
+    /// Reference: G+A p.218
     ///
-    /// Input: M, n=last std::size_t to be included in factorisation, Strict lower triangle of M is ignored in computation
+    /// Input: M, n=last column to be included in factorisation, Strict lower triangle of M is ignored in computation
     ///
     /// Output: M as UC*UC' factor, upper_triangle(M) = UC
     ///
@@ -227,7 +176,7 @@ impl<N: RealField> UDU<N> {
     /// Lower triangle of UD is ignored and unmodified,
     /// Only diagonal part d can be singular (zero elements), inverse is computed of all elements other then singular.
     ///
-    /// Reference: A+G p.223
+    /// Reference: G+A p.223
     ///
     /// Output: UD: inv(U), inv(d)
     ///
@@ -307,7 +256,7 @@ impl<N: RealField> UDU<N> {
     /// Generally used for recomposing result of UdUinverse.
     /// Note definiteness of result depends purely on diagonal(M) i.e. if d is positive definite (>0) then result is positive definite
     ///
-    /// Reference: A+G p.223
+    /// Reference: G+A p.223
     ///
     /// In place computation uses simple structure of solution due to triangular zero elements.
     ///  Defn: R = (U' d) row i , C = U column j  -> M(i,j) = R dot C,
@@ -388,3 +337,20 @@ impl<N: RealField> UDU<N> {
     }
 
 }
+
+#[cfg(test)]
+mod test {
+    use nalgebra::matrix;
+    use super::*;
+
+    #[test]
+    fn test_UdUfactor() {
+        let mut M = matrix![f32::INFINITY, 1.; f32::NAN, 5000.];
+        println!("{}", M);
+
+        let udu = UDU::new();
+        let rows = M.nrows();
+        let rcond = udu.UdUfactor(&mut M, rows);
+        println!("{} {}", M, rcond);
+
+    }}

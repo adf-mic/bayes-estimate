@@ -111,12 +111,8 @@ where
 {
     /// Linear information predict.
     ///
-    /// Computation is through information state i,I only.
-    /// Uses Fx.x instead of extended f(x)
-    ///
-    /// The numerical solution used is particularly flexible. It takes
-    /// particular care to avoid invertibility requirements for the noise and noise coupling g,Q
-    /// Therefore both zero noises and zeros in the couplings can be used.
+    /// The numerical solution takes particular care to avoid invertibility requirements for the noise.
+    /// Therefore both zero noises q and zeros in the couplings G can be used.
     pub fn predict_linear<QD: Dim>(
         &mut self,
         pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
@@ -129,7 +125,7 @@ where
 
         // A = invFx'*Y*invFx ,Inverse Predict covariance
         let A = (&self.I * &pred_inv).tr_mul(&pred_inv);
-        // B = G'*A*G+invQ , A in coupled additive noise space
+        // B = G'*A*G+invQ ,A in coupled additive noise space
         let mut B = (&A * &noise.G).tr_mul(&noise.G);
         for i in 0..noise.q.nrows() {
             B[(i, i)] += N::one() / noise.q[i];
