@@ -2,8 +2,7 @@
 //!
 //! A Sampling Importance Resampling position estimator.
 
-use na::{U2, Vector2};
-use nalgebra as na;
+use nalgebra::{U2, Vector2};
 use num_traits::Pow;
 use rand::{Rng, RngCore};
 

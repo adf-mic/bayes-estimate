@@ -8,8 +8,8 @@ use bayes_estimate::models::KalmanEstimator;
 #[test]
 fn test_init_matches_state() {
     let mut udstate = UDState::new(
-        OMatrix::<f64, Const::<2>, Const::<2>>::new(1., 3., 0., 2.),
-        Vector2::new(4., 5.)
+        matrix![1., 3.; 0., 2.],
+        vector![4., 5.]
     );
     println!("UD {:} {:}", udstate.x, udstate.UD);
 

@@ -125,10 +125,9 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C
 }
 
 pub mod simple {
-    use na::{allocator::Allocator, DefaultAllocator};
-    use na::{Const, Dim, U1, U2};
-    use na::{Matrix1, Matrix1x2, Matrix2, Matrix2x1, Vector1, Vector2, OVector};
-    use nalgebra as na;
+    use nalgebra::{allocator::Allocator, DefaultAllocator};
+    use nalgebra::{Const, Dim, U1, U2};
+    use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, Matrix2x1, Vector1, Vector2, OVector};
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState};
     use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
@@ -237,7 +236,7 @@ pub mod simple {
         where
             DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
     {
-        let expect_x = Vector2::new(1000.004971, 1.470200);
+        let expect_x = vector!(1000.004971, 1.470200);
         approx::assert_relative_eq!(state.x[0], expect_x[0], max_relative = 0.00000001 * allow_by);
         approx::assert_relative_eq!(state.x[1], expect_x[1], max_relative = 0.01 * allow_by);
 
