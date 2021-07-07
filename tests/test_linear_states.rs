@@ -1,4 +1,4 @@
-use nalgebra::{OMatrix, Const, Vector2};
+use nalgebra::{Const, matrix, vector};
 
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::ud::UDState;
