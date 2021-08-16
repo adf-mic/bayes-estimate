@@ -9,14 +9,15 @@
 //! Unscented transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 //! Implements the classic Duplex 'Unscented' transform.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OVector, RealField, storage::Storage, U1};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OVector, RealField, U1};
 
 use crate::linalg::rcond;
 use crate::matrix::quadform_tr_x;
 use crate::models::KalmanState;
 use crate::noise::CorrelatedNoise;
+use num_traits::FromPrimitive;
 
-impl<N: RealField, D: Dim> KalmanState<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>
 {
@@ -65,7 +66,7 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
         }
 
         // Mean and covariance of observation distribution
-        let mut zZ = KalmanState::<N, ZD>::new_zero(s.data.shape().0);
+        let mut zZ = KalmanState::<N, ZD>::new_zero(s.shape_generic().0);
         kalman(&mut zZ, &ZZ, kappa);
         for i in 0..usize {
             ZZ[i] -= &zZ.x;
@@ -100,7 +101,7 @@ impl<N: RealField, D: Dim> KalmanState<N, D>
     }
 }
 
-pub fn unscented<N: RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Result<(Vec<OVector<N, D>>, N), &'static str>
+pub fn unscented<N: Copy + RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Result<(Vec<OVector<N, D>>, N), &'static str>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
@@ -119,7 +120,7 @@ pub fn unscented<N: RealField, D: Dim>(xX: &KalmanState<N, D>, scale: N) -> Resu
     Ok((UU, rcond::rcond_symetric(&xX.X)))
 }
 
-pub fn kalman<N: RealField, D: Dim>(state: &mut KalmanState<N, D>, XX: &Vec<OVector<N, D>>, scale: N)
+pub fn kalman<N: Copy + FromPrimitive + RealField, D: Dim>(state: &mut KalmanState<N, D>, XX: &Vec<OVector<N, D>>, scale: N)
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>
 {

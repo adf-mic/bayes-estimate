@@ -251,7 +251,6 @@ pub mod rtheta {
 
     use nalgebra::{allocator::Allocator, DefaultAllocator, Const, Dim, U1, U2};
     use nalgebra::{Matrix2, Matrix3, Matrix3x2, Vector2, Vector3, OVector, OMatrix, matrix};
-    use nalgebra::base::storage::Storage;
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState, Estimator};
     use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
@@ -286,7 +285,7 @@ pub mod rtheta {
         where
             DefaultAllocator: Allocator<f64, D>,
     {
-        let mut xp = OVector::zeros_generic(x.data.shape().0, Const::<1>);
+        let mut xp = OVector::zeros_generic(x.shape_generic().0, Const::<1>);
         xp[0] = x[0];
         xp[1] = 0.1 * x[0] + 0.9 * x[1];
         xp[2] = x[2];
@@ -327,7 +326,7 @@ pub mod rtheta {
         let dx = TARGET[0] - x[0];
         let dy = TARGET[1] - x[1];
 
-        let mut hx = OMatrix::zeros_generic(Const::<2>, x.data.shape().0);
+        let mut hx = OMatrix::zeros_generic(Const::<2>, x.shape_generic().0);
         let dist_sq = dx * dx + dy * dy;
         let dist = dist_sq.sqrt();
         hx[(0, 0)] = -dx / dist;

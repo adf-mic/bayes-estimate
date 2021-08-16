@@ -5,7 +5,7 @@ use nalgebra::storage::{Storage, StorageMut};
 /// Computes the quadratic form `self = alpha * lhs * mid * lhs.transpose() + beta * self`.
 ///
 /// 'mid' is a diagonal matrix represented by a Vector.
-pub fn quadform_tr<N: RealField, D1, S, R3, C3, S3, D4, S4>(
+pub fn quadform_tr<N: Copy + RealField, D1, S, R3, C3, S3, D4, S4>(
     mat: &mut SquareMatrix<N, D1, S>,
     alpha: N,
     lhs: &Matrix<N, R3, C3, S3>,
@@ -31,7 +31,7 @@ pub fn quadform_tr<N: RealField, D1, S, R3, C3, S3, D4, S4>(
 /// Computes the quadratic form `self = alpha * lhs * lhs.transpose() + beta * self`.
 ///
 /// there is no 'mid'.
-pub fn quadform_tr_x<N: RealField, D1, S, R3, C3, S3>(
+pub fn quadform_tr_x<N: Copy + RealField, D1, S, R3, C3, S3>(
     mat: &mut SquareMatrix<N, D1, S>,
     alpha: N,
     lhs: &Matrix<N, R3, C3, S3>,

@@ -6,7 +6,7 @@
 //!
 //! The linear representation can also be used for non-linear system by using linearised forms of the system model.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, storage::Storage};
+use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{U1, Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField};
 
 use crate::linalg::cholesky::UDU;
@@ -34,7 +34,7 @@ pub struct UDState<N: RealField, D: Dim>
     udu: UDU<N>,
 }
 
-impl<N: RealField, D: Dim> UDState<N, D>
+impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -72,7 +72,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<N, DimSum<D, QD>, U1> + Allocator<N, D, QD> + Allocator<N, QD>
     {
-        let mut scratch = self.new_predict_scratch(noise.q.data.shape().0);
+        let mut scratch = self.new_predict_scratch(noise.q.shape_generic().0);
         self.predict_use_scratch(&mut scratch, x_pred, fx, noise)
     }
 
@@ -95,7 +95,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for UDState<N, D>
+impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -104,7 +104,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
+impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -128,7 +128,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     /// The covariance matrix X is recomposed from U.d.U' in the UD matrix.
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
         // assign elements of common left block of M into X
-        let x_shape = self.x.data.shape().0;
+        let x_shape = self.x.shape_generic().0;
 
         let mut X = self.UD.columns_generic(0, x_shape).into_owned();
         UDU::UdUrecompose(&mut X);
@@ -148,7 +148,7 @@ pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
     pub UD: OMatrix<N, D, D>
 }
 
-impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
+impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
     where
         DefaultAllocator: Allocator<N, D, D>,
 {
@@ -164,7 +164,7 @@ impl<N: RealField, D: Dim> CorrelatedFactorNoise<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> UDState<N, D>
+impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -267,7 +267,7 @@ pub struct ObserveScratch<N: RealField, D: Dim>
     pub b: OVector<N, D>,
 }
 
-impl<N: RealField, D: Dim> UDState<N, D>
+impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -277,9 +277,9 @@ impl<N: RealField, D: Dim> UDState<N, D>
             DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>, U1>
     {
         // x + qd rows
-        let xqd_size = self.UD.data.shape().1.add(qd);
+        let xqd_size = self.UD.shape_generic().1.add(qd);
         PredictScratch {
-            G: OMatrix::zeros_generic(self.UD.data.shape().0, qd),
+            G: OMatrix::zeros_generic(self.UD.shape_generic().0, qd),
             d: OVector::zeros_generic(xqd_size, Const::<1>),
             dv: OVector::zeros_generic(xqd_size, Const::<1>),
             v: OVector::zeros_generic(xqd_size, Const::<1>),
@@ -287,7 +287,7 @@ impl<N: RealField, D: Dim> UDState<N, D>
     }
 
     pub fn new_observe_scratch(&self) -> ObserveScratch<N, D> {
-        let x_size = self.x.data.shape().0;
+        let x_size = self.x.shape_generic().0;
         ObserveScratch {
             w: OVector::zeros_generic(x_size, Const::<1>),
             a: OVector::zeros_generic(x_size, Const::<1>),
@@ -361,12 +361,12 @@ impl<N: RealField, D: Dim> UDState<N, D>
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
-        let nx_ = self.x.data.shape().0;
+        let nx_ = self.x.shape_generic().0;
         let nx = nx_.value();
-        let nq_ = q.data.shape().0;
+        let nq_ = q.shape_generic().0;
 
         // Augment d with q, UD with G
-        scratch.d.rows_generic_mut(nx, q.data.shape().0).copy_from(q);
+        scratch.d.rows_generic_mut(nx, q.shape_generic().0).copy_from(q);
         scratch.G.copy_from(G);
 
         // U=Fx*U and diagonals retrieved

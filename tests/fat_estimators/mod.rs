@@ -25,6 +25,7 @@ use bayes_estimate::models::{
     InformationState, KalmanEstimator, KalmanState,
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
+use num_traits::FromPrimitive;
 
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEstimator<f64, D>
@@ -33,7 +34,7 @@ pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEsti
     + Allocator<f64, ZD, ZD> + Allocator<f64, ZD, D> + Allocator<f64, ZD>
 {
     fn dim(&self) -> D {
-        return Estimator::state(self).unwrap().data.shape().0;
+        return Estimator::state(self).unwrap().shape_generic().0;
     }
 
     fn allow_error_by(&self) -> f64 {
@@ -105,7 +106,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationState<f64,
         DefaultAllocator: Allocator<f64, D, ZD>
 {
     fn dim(&self) -> D {
-        return self.i.data.shape().0;
+        return self.i.shape_generic().0;
     }
 
     fn predict_fn(
@@ -163,7 +164,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<
     }
 
     fn dim(&self) -> D {
-        return self.r.data.shape().0;
+        return self.r.shape_generic().0;
     }
 
     fn predict_fn(
@@ -202,7 +203,7 @@ pub struct FatUDState<N: RealField, D: Dim>
     pub obs_uncorrelated: bool,
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
+impl<N: Copy + RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &'static str> {
@@ -210,7 +211,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
+impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
@@ -274,7 +275,7 @@ pub struct FatUnscentedState<N: RealField, D: Dim>
     pub kappa: N,
 }
 
-impl<N: RealField, D: Dim> FatUnscentedState<N, D>
+impl<N: FromPrimitive + RealField, D: Dim> FatUnscentedState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
@@ -359,7 +360,7 @@ pub struct FatSampleState<N: RealField, D: Dim>
     pub kalman_roughening: bool,
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for FatSampleState<N, D>
+impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &'static str> {
@@ -367,7 +368,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for FatSampleState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for FatSampleState<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatSampleState<N, D>
     where DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
     fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
@@ -396,7 +397,7 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<f64, D
     }
 
     fn dim(&self) -> D {
-        return self.sample.s[0].data.shape().0;
+        return self.sample.s[0].shape_generic().0;
     }
 
     fn predict_fn(

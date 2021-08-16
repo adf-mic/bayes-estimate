@@ -4,7 +4,7 @@
 //!
 //! Linear Noise models are represented as structs.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, storage::Storage};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::cholesky::UDU;
 use crate::matrix;
@@ -46,7 +46,7 @@ pub struct CoupledNoise<N: RealField, D: Dim, QD: Dim>
     pub G: OMatrix<N, D, QD>,
 }
 
-impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
+impl<'a, N: Copy + RealField, D: Dim> CorrelatedNoise<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
@@ -55,7 +55,7 @@ impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
     where
         DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD>
     {
-        let mut Q = OMatrix::zeros_generic(coupled.G.data.shape().0, coupled.G.data.shape().0);
+        let mut Q = OMatrix::zeros_generic(coupled.G.shape_generic().0, coupled.G.shape_generic().0);
         matrix::quadform_tr(&mut Q, N::one(), &coupled.G, &coupled.q, N::one());
         CorrelatedNoise {
             Q
@@ -63,13 +63,13 @@ impl<'a, N: RealField, D: Dim> CorrelatedNoise<N, D>
     }
 }
 
-impl<'a, N: RealField, QD: Dim> CorrelatedNoise<N, QD>
+impl<'a, N: Copy + RealField, QD: Dim> CorrelatedNoise<N, QD>
 where
     DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, QD>
 {
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
     pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, QD>) -> Self {
-        let z_size = uncorrelated.q.data.shape().0;
+        let z_size = uncorrelated.q.shape_generic().0;
         let mut correlated = CorrelatedNoise {
             Q: OMatrix::zeros_generic(z_size, z_size)
         };
@@ -81,7 +81,7 @@ where
     }
 }
 
-impl<N: RealField, D: Dim> CoupledNoise<N, D, D>
+impl<N: Copy + RealField, D: Dim> CoupledNoise<N, D, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -97,7 +97,7 @@ impl<N: RealField, D: Dim> CoupledNoise<N, D, D>
         uc.fill_lower_triangle(N::zero(), 1);
 
         Ok(CoupledNoise {
-            q: OVector::repeat_generic(uc.data.shape().0, Const::<1>, N::one()),
+            q: OVector::repeat_generic(uc.shape_generic().0, Const::<1>, N::one()),
             G: uc
         })
     }

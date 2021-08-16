@@ -26,7 +26,7 @@ pub struct UDU<N: RealField> {
     pub minus_one: N,
 }
 
-impl<N: RealField> UDU<N> {
+impl<N: Copy + RealField> UDU<N> {
     pub fn new() -> UDU<N> {
         UDU {
             zero: N::zero(),

@@ -7,8 +7,7 @@
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
 use nalgebra::{OMatrix, OVector, QR, RealField};
-use nalgebra::{allocator::Allocator,DefaultAllocator,  Const, U1, Dim, DimMin, DimMinimum, DimSum, DimAdd};
-use nalgebra::storage::Storage;
+use nalgebra::{allocator::Allocator, DefaultAllocator, Const, U1, Dim, DimMin, DimMinimum, DimSum, DimAdd};
 
 use crate::linalg::cholesky;
 use crate::linalg::cholesky::UDU;
@@ -32,7 +31,7 @@ pub struct InformationRootState<N: RealField, D: Dim>
     pub R: OMatrix<N, D, D>,
 }
 
-impl<N: RealField, D: Dim> InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -48,7 +47,7 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
         self.R = state.I.clone().cholesky().ok_or("I not PD")?.l().transpose();
 
         // Information Root state, r=inv(R)'.i
-        let shape = self.R.data.shape();
+        let shape = self.R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
         self.r = RI.tr_mul(&state.i);
@@ -67,7 +66,7 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -76,7 +75,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -96,7 +95,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
     }
 
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
-        let shape = self.R.data.shape();
+        let shape = self.R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
 
@@ -109,7 +108,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
         D: DimAdd<ZD> + DimAdd<U1>,
@@ -136,7 +135,7 @@ impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for Informa
     }
 }
 
-impl<N: RealField, D: Dim> InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
 {
@@ -182,12 +181,12 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
         }
 
         // Form Augmented matrix for factorisation
-        let dqd = noise.G.data.shape().0.add(noise.q.data.shape().0);
+        let dqd = noise.G.shape_generic().0.add(noise.q.shape_generic().0);
         let mut A = OMatrix::identity_generic(dqd, dqd); // Prefill with identity for top left and zero's in off diagonals
         let RFxI: OMatrix<N, D, D> = &self.R * fx_inv;
         let x: OMatrix<N, D, QD> = &RFxI * &Gqr;
-        let x_size = x_pred.data.shape().0;
-        let q_size = noise.q.data.shape().0;
+        let x_size = x_pred.shape_generic().0;
+        let q_size = noise.q.shape_generic().0;
         A.generic_slice_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
         A.generic_slice_mut((q_size.value(), q_size.value()), (x_size, x_size)).copy_from(&RFxI);
         A.generic_slice_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
@@ -217,16 +216,16 @@ impl<N: RealField, D: Dim> InformationRootState<N, D>
             DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
             DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>> + Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>
     {
-        let x_size = self.r.data.shape().0;
-        let z_size = z.data.shape().0;
+        let x_size = self.r.shape_generic().0;
+        let z_size = z.shape_generic().0;
         // Size consistency, z to model
-        if z_size != hx.data.shape().0 {
+        if z_size != hx.shape_generic().0 {
             return Result::Err("observation and model size inconsistent");
         }
 
         // Form Augmented matrix for factorisation
-        let xd = self.r.data.shape().0;
-        let mut A = OMatrix::identity_generic(xd.add(z.data.shape().0), xd.add(Const::<1>));  // Prefill with identity for top left and zero's in off diagonals
+        let xd = self.r.shape_generic().0;
+        let mut A = OMatrix::identity_generic(xd.add(z.shape_generic().0), xd.add(Const::<1>));  // Prefill with identity for top left and zero's in off diagonals
         A.generic_slice_mut((0, 0), (x_size, x_size)).copy_from(&self.R);
         A.generic_slice_mut((0, x_size.value()), (x_size, Const::<1>)).copy_from(&self.r);
         A.generic_slice_mut((x_size.value(), 0), (z_size, x_size)).copy_from(&(noise_inv * hx));

@@ -11,7 +11,7 @@
 //!
 //! [`InformationState`]: ../models/struct.InformationState.html
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, storage::Storage};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::linalg::rcond;
 use crate::matrix::check_positive;
@@ -85,7 +85,7 @@ where
     }
 }
 
-impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationState<N, D>
+impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D, ZD> + Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
 {
@@ -105,7 +105,7 @@ impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for Informa
     }
 }
 
-impl<N: RealField, D: Dim> InformationState<N, D>
+impl<N: Copy + RealField, D: Dim> InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
@@ -121,7 +121,7 @@ where
     where
         DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD, D> + Allocator<N, QD>,
     {
-        let I_shape = self.I.data.shape();
+        let I_shape = self.I.shape_generic();
 
         // A = invFx'*Y*invFx ,Inverse Predict covariance
         let A = (&self.I * &pred_inv).tr_mul(&pred_inv);

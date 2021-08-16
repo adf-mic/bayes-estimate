@@ -36,7 +36,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
     }
 }
 
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
+impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
