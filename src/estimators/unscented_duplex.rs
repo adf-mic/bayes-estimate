@@ -1,10 +1,10 @@
 #![allow(non_snake_case)]
 
-//! Julier-Uhlmann duplex 'Unscented' state estimation.
+//! Julier-Uhlmann duplex 'uscented' state estimation.
 //!
 //! A discrete Bayesian estimator that uses the [`KalmanState`] linear representation of the system.
 //!
-//! The 'Unscented' transform is used for non-linear state predictions and observations.
+//! The 'unscented' transform is used for non-linear state predictions and observations.
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
@@ -16,6 +16,10 @@ use crate::models::{KalmanState, FunctionalPredictor, FunctionalObserver};
 use crate::noise::CorrelatedNoise;
 use num_traits::FromPrimitive;
 
+
+/// Duplex 'unscented' state estimation.
+///
+/// Simply the Kalman state with the kappa value required for the duplex 'unscented' transform.
 pub struct UnscentedDuplexState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
