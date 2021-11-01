@@ -27,7 +27,7 @@ pub trait FunctionalPredictor<N: RealField, D: Dim>
 {
     /// Uses the functional state prediction model with additive noise.
     fn predict(
-        &mut self, f: fn(&OVector<N, D>) -> OVector<N, D>,
+        &mut self, f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
         noise: &CorrelatedNoise<N, D>)
         -> Result<(), &'static str>;
 }

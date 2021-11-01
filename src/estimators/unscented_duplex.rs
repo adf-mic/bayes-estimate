@@ -34,7 +34,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D> for 
 {
     /// Unscented state prediction with a functional prediction model and additive correlected noise.
     fn predict(
-        &mut self, f: fn(&OVector<N, D>) -> OVector<N, D>,
+        &mut self, f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
         noise: &CorrelatedNoise<N, D>)
         -> Result<(), &'static str>
     {
