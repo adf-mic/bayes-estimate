@@ -1,8 +1,8 @@
 [package]
 name = "bayes_estimate"
-version = "0.9.2"
+version = "0.9.3"
 authors = ["Michael Stevens <mail@michael-stevens.de>"]
-edition = "2018"
+edition = "2021"
 description = "Bayesian estimation library. Kalman filter, Informatiom, Square root, Information root, Unscented and UD filters. Numerically and dimensionally generic implementation using nalgebra. Provides fast numerically stable estimation solutions."
 repository = "https://sourceforge.net/p/bayesclasses/rustcode"
 readme = "README.md"
