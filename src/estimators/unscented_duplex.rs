@@ -48,7 +48,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D> for 
         }
 
         // State covariance
-        self.kalman.from_unscented_duplex(&UU, self.kappa);
+        self.kalman.init_from_unscented_duplex(&UU, self.kappa);
         // Additive Noise
         self.kalman.X += &noise.Q;
 
@@ -84,7 +84,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserver<N,
 
         // Mean and covariance of observation distribution
         let mut zZ = KalmanState::<N, ZD>::new_zero(z.shape_generic().0);
-        zZ.from_unscented_duplex(&ZZ, self.kappa);
+        zZ.init_from_unscented_duplex(&ZZ, self.kappa);
         for i in 0..usize {
             ZZ[i] -= &zZ.x;
         }
@@ -123,7 +123,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>
 {
     /// Calculates the Kalman State from the 'UU' unscented duplex sigma points.
-    pub fn from_unscented_duplex(
+    pub fn init_from_unscented_duplex(
         &mut self,
         UU: &Vec<OVector<N, D>>, kappa: N)
         where

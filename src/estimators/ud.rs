@@ -414,7 +414,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
                 let diaginv = self.udu.one / e;
 
                 for k in 0..j {
-                    e =     self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
+                    e = self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
                         + scratch.G.row(k).columns_generic(0, nq_).tr_dot(&scratch.dv.rows_generic(nx, nq_));
                     e *= diaginv;
                     self.UD[(j, k)] = e;
@@ -433,7 +433,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
                 // diaginv = 1 / e
 
                 for k in 0..j {
-                    e =     self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
+                    e = self.UD.row(k).columns_generic(0, nx_).tr_dot(&scratch.dv.rows_generic(0, nx_))
                         + scratch.G.row(k).columns_generic(0, nq_).tr_dot(&scratch.dv.rows_generic(nx, nq_));
                     if e != self.udu.zero {
                             return self.udu.minus_one;

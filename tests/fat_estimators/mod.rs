@@ -160,12 +160,12 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<
         DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
         DefaultAllocator: Allocator<f64, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>> + Allocator<f64, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>
 {
-    fn trace_state(&self) {
-        println!("{}", self.R);
-    }
-
     fn dim(&self) -> D {
         return self.r.shape_generic().0;
+    }
+
+    fn trace_state(&self) {
+        println!("{}", self.R);
     }
 
     fn predict_fn(
@@ -394,16 +394,16 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<f64, D
     // sample
         DefaultAllocator: Allocator<f64, U1, D>,
 {
-    fn trace_state(&self) {
-        // println!("{:?}\n{:?}", self.w, self.s);
+    fn dim(&self) -> D {
+        return self.sample.s[0].shape_generic().0;
     }
 
     fn allow_error_by(&self) -> f64 {
         100000. / (self.sample.s.len() as f64).sqrt()   // sample error scales with sqrt number samples
     }
 
-    fn dim(&self) -> D {
-        return self.sample.s[0].shape_generic().0;
+    fn trace_state(&self) {
+        // println!("{:?}\n{:?}", self.w, self.s);
     }
 
     fn predict_fn(

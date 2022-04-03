@@ -168,7 +168,7 @@ pub mod simple {
         Vector1::new(x[0])
     }
 
-    fn h_normalize(_z: &mut OVector<f64, Const::<1>>, _z0: &OVector<f64, Const::<1>>)
+    fn h_normalize(_z: &mut OVector<f64, Const<1>>, _z0: &OVector<f64, Const<1>>)
     {}
 
     /// Numerically test the estimation operations of a TestEstimator.
