@@ -118,7 +118,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
         let rows = self.UD.nrows();
         self.UD.copy_from(&state.X);
         let rcond = self.udu.UdUfactor(&mut self.UD, rows);
-        matrix::check_non_negativ(rcond, "X not PSD")?;
+        check_non_negativ(rcond, "X not PSD")?;
 
         Ok(())
     }
@@ -310,7 +310,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 
         // Predict UD from model
         let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q);
-        matrix::check_non_negativ(rcond, "X not PSD")
+        check_non_negativ(rcond, "X not PSD")
     }
 
     pub fn observe_innovation_use_scratch<ZD: Dim>(
