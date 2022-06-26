@@ -61,14 +61,10 @@ impl<'a, N: Copy + RealField, D: Dim> CorrelatedNoise<N, D>
             Q
         }
     }
-}
 
-impl<'a, N: Copy + RealField, QD: Dim> CorrelatedNoise<N, QD>
-where
-    DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, QD>
-{
+
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
-    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, QD>) -> Self {
+    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self {
         let z_size = uncorrelated.q.shape_generic().0;
         let mut correlated = CorrelatedNoise {
             Q: OMatrix::zeros_generic(z_size, z_size)
