@@ -148,7 +148,7 @@ pub mod simple {
     const OBS_NOISE: f64 = 0.1;
 
     /// Simple prediction model.
-    fn f<D: super::Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
+    fn f<D: Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
         where
             DefaultAllocator: Allocator<f64, D>,
     {
