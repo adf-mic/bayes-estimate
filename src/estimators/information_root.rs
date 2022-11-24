@@ -52,7 +52,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         self.R.solve_upper_triangular_mut(&mut RI);
         self.r = RI.tr_mul(&state.i);
 
-        Result::Ok(cholesky::UDU::UdUrcond(&state.I))
+        Ok(cholesky::UDU::UdUrcond(&state.I))
     }
 
     pub fn information_state(&self) -> Result<InformationState<N, D>, &'static str> {
@@ -62,7 +62,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         // Information state, i = I.x
         let i = &I * x;
 
-        Result::Ok(InformationState { i, I })
+        Ok(InformationState { i, I })
     }
 }
 
@@ -91,7 +91,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState
         // Information Root state, r=R*x
         self.r = &self.R * &state.x;
 
-        Result::Ok(())
+        Ok(())
     }
 
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
@@ -104,7 +104,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState
         // State, x= inv(R).r
         let x = RI * &self.r;
 
-        Result::Ok(KalmanState { x, X })
+        Ok(KalmanState { x, X })
     }
 }
 
@@ -200,7 +200,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
 
         self.r = &self.R * x_pred;    // compute r from x_pred
 
-        return Result::Ok(UDU::new().UCrcond(&self.R));    // compute rcond of result
+        return Ok(UDU::new().UCrcond(&self.R));    // compute rcond of result
     }
 
     pub fn observe_info<ZD: Dim>(
@@ -220,7 +220,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         let z_size = z.shape_generic().0;
         // Size consistency, z to model
         if z_size != hx.shape_generic().0 {
-            return Result::Err("observation and model size inconsistent");
+            return Err("observation and model size inconsistent");
         }
 
         // Form Augmented matrix for factorisation
@@ -240,6 +240,6 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         self.R.copy_from(&r.generic_slice((0, 0), (x_size, x_size)));
         self.r.copy_from(&r.generic_slice((0, x_size.value()), (x_size, Const::<1>)));
 
-        Result::Ok(())
+        Ok(())
     }
 }
