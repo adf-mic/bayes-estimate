@@ -173,19 +173,19 @@ impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
 ///
 /// Returns:
 /// number of times this particle should be resampled,
-/// number of unqiue particles (number of non zeros in resamples),
+/// number of unique particles (number of non zeros in resamples),
 /// conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
 /// Side effects:
 /// 'l' becomes a normalised cumulative sum,
 /// Draws are made from 'rng' for each likelihood
-pub fn standard_resampler(w: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>
+pub fn standard_resampler(l: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>
 {
-    let (lmin, lcum) = cumaltive_likelihood(w)?;
+    let (lmin, lcum) = cumaltive_likelihood(l)?;
 
     // Sorted uniform random distribution [0..1) for each resample
     let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32);
-    let mut ur: Vec<f32> = uniform01.sample_iter(rng).take(w.len()).collect();
+    let mut ur: Vec<f32> = uniform01.sample_iter(rng).take(l.len()).collect();
     ur.sort_by(|a, b| a.partial_cmp(b).unwrap());
     assert!(*ur.first().unwrap() >= 0. && *ur.last().unwrap() < 1.);	// very bad if random is incorrect
 
@@ -196,9 +196,9 @@ pub fn standard_resampler(w: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<
     let mut uri = ur.iter();
     let mut urn = uri.next();
     let mut unique : u32 = 0;
-    let mut resamples = Resamples::with_capacity(w.len());
+    let mut resamples = Resamples::with_capacity(l.len());
 
-    for wi in w.iter() {
+    for wi in l.iter() {
         let mut res: u32 = 0;		// assume not resampled until find out otherwise
         if (urn.is_some()) && *urn.unwrap() < *wi {
             unique += 1;
