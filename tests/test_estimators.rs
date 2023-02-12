@@ -3,9 +3,9 @@
 //! [`covariance`], [`information`], [`information_root`], [`ud`] and [`unscented`] linearised estimator implementations are tested.
 //! [`sir`] sampled estimator is tested using the same model as for the linearised estimators.
 //!
-//! Tests are performed with Dynamic matrices and matrices with fixed dimensions.
+//! Tests are performed with Dyn matrices and matrices with fixed dimensions.
 
-use nalgebra::{DefaultAllocator, Const, Dim, Dynamic};
+use nalgebra::{DefaultAllocator, Const, Dim, Dyn};
 use nalgebra::{Matrix, OMatrix, Vector2, DVector, RealField};
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
@@ -22,25 +22,25 @@ mod realfield;
 #[test]
 fn test_covariance() {
     simple::test_estimator(&mut KalmanState::new_zero(Const::<2>));
-    simple::test_estimator(&mut KalmanState::new_zero(Dynamic::new(2)));
+    simple::test_estimator(&mut KalmanState::new_zero(Dyn(2)));
 }
 
 #[test]
 fn test_covariance_rtheta() {
     rtheta::test_estimator(&mut KalmanState::new_zero(Const::<3>));
-    rtheta::test_estimator(&mut KalmanState::new_zero(Dynamic::new(3)));
+    rtheta::test_estimator(&mut KalmanState::new_zero(Dyn(3)));
 }
 
 #[test]
 fn test_information() {
     simple::test_estimator(&mut InformationState::new_zero(Const::<2>));
-    simple::test_estimator(&mut InformationState::new_zero(Dynamic::new(2)));
+    simple::test_estimator(&mut InformationState::new_zero(Dyn(2)));
 }
 
 #[test]
 fn test_information_root() {
     simple::test_estimator(&mut InformationRootState::new_zero(Const::<2>));
-    simple::test_estimator(&mut InformationRootState::new_zero(Dynamic::new(2)));
+    simple::test_estimator(&mut InformationRootState::new_zero(Dyn(2)));
 }
 
 #[test]
@@ -54,11 +54,11 @@ fn test_ud() {
         obs_uncorrelated: false,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Dynamic::new(2)),
+        ud: UDState::new_zero(Dyn(2)),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Dynamic::new(2)),
+        ud: UDState::new_zero(Dyn(2)),
         obs_uncorrelated: false,
     });
 }
@@ -66,7 +66,7 @@ fn test_ud() {
 #[test]
 fn test_unscented() {
     simple::test_estimator(&mut FatUnscentedState::new_zero(Const::<2>));
-    simple::test_estimator(&mut FatUnscentedState::new_zero(Dynamic::new(2)));
+    simple::test_estimator(&mut FatUnscentedState::new_zero(Dyn(2)));
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn test_sir() {
     }
 }
 
-/// Create a Dynamic or Static copy.
+/// Create a Dyn or Static copy.
 fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C1>>(
     r: R,
     c: C,

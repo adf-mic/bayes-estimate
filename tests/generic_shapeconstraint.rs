@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, U1, U2};
-use nalgebra::{Const, Dim, DimName, Dynamic};
+use nalgebra::{Const, Dim, DimName, Dyn};
 use nalgebra::{OMatrix, RealField, Vector2};
 use nalgebra::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
 
@@ -31,7 +31,7 @@ where ShapeConstraint: DimEq<D1, D2>
 #[test]
 pub fn try_test_dimeq() {
     test_dimeq::<U1, U1>();
-    test_dimeq::<Dynamic, U1>();
+    test_dimeq::<Dyn, U1>();
     // test_dimeq::<U2, U1>();
 }
 
@@ -41,7 +41,7 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(
     m: &OMatrix<N, R1, C1>,
 ) -> OMatrix<N, R, C>
 where
-    DefaultAllocator: Allocator<N, R1, C1> + Allocator<N, R, C> + Allocator<N, Dynamic, Dynamic>,
+    DefaultAllocator: Allocator<N, R1, C1> + Allocator<N, R, C> + Allocator<N, Dyn, Dyn>,
     ShapeConstraint: SameNumberOfRows<R, R1> + SameNumberOfColumns<C, C1>,
 {
     let mut zeroed = OMatrix::<N, R, C>::zeros_generic(r, c);
@@ -51,11 +51,11 @@ where
 
 fn xx<D: DimName>()
 where
-    DefaultAllocator: Allocator<f64, D> + Allocator<f64, Dynamic> + Allocator<f64, U2>,
+    DefaultAllocator: Allocator<f64, D> + Allocator<f64, Dyn> + Allocator<f64, U2>,
 {
     let z2 = Vector2::<f64>::zeros();
 
-    let mut vd = new_copy(Dynamic::new(2), Dynamic::new(1), &z2);
+    let mut vd = new_copy(Dyn(2), U1, &z2);
     vd.copy_from(&z2);
 
     let mut vn = new_copy(Const::<2>, Const::<1>, &z2);

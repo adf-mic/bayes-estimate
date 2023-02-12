@@ -187,16 +187,16 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         let x: OMatrix<N, D, QD> = &RFxI * &Gqr;
         let x_size = x_pred.shape_generic().0;
         let q_size = noise.q.shape_generic().0;
-        A.generic_slice_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
-        A.generic_slice_mut((q_size.value(), q_size.value()), (x_size, x_size)).copy_from(&RFxI);
-        A.generic_slice_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
-        A.generic_slice_mut((q_size.value(), q_size.value()), (x_size, x_size)).copy_from(&RFxI);
+        A.generic_view_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
+        A.generic_view_mut((q_size.value(), q_size.value()), (x_size, x_size)).copy_from(&RFxI);
+        A.generic_view_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
+        A.generic_view_mut((q_size.value(), q_size.value()), (x_size, x_size)).copy_from(&RFxI);
 
         // Calculate factorisation so we have and upper triangular R
         let qr = QR::new(A);
         // Extract the roots
         let r = qr.r();
-        self.R.copy_from(&r.generic_slice((q_size.value(), q_size.value()), (x_size, x_size)));
+        self.R.copy_from(&r.generic_view((q_size.value(), q_size.value()), (x_size, x_size)));
 
         self.r = &self.R * x_pred;    // compute r from x_pred
 
@@ -226,10 +226,10 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         // Form Augmented matrix for factorisation
         let xd = self.r.shape_generic().0;
         let mut A = OMatrix::identity_generic(xd.add(z.shape_generic().0), xd.add(Const::<1>));  // Prefill with identity for top left and zero's in off diagonals
-        A.generic_slice_mut((0, 0), (x_size, x_size)).copy_from(&self.R);
-        A.generic_slice_mut((0, x_size.value()), (x_size, Const::<1>)).copy_from(&self.r);
-        A.generic_slice_mut((x_size.value(), 0), (z_size, x_size)).copy_from(&(noise_inv * hx));
-        A.generic_slice_mut((x_size.value(), x_size.value()), (z_size, Const::<1>)).copy_from(&(noise_inv * z));
+        A.generic_view_mut((0, 0), (x_size, x_size)).copy_from(&self.R);
+        A.generic_view_mut((0, x_size.value()), (x_size, Const::<1>)).copy_from(&self.r);
+        A.generic_view_mut((x_size.value(), 0), (z_size, x_size)).copy_from(&(noise_inv * hx));
+        A.generic_view_mut((x_size.value(), x_size.value()), (z_size, Const::<1>)).copy_from(&(noise_inv * z));
 
         // Calculate factorisation so we have and upper triangular R
         let qr = QR::new(A);
@@ -237,8 +237,8 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
         let r = qr.r();
 
         // Extract the roots
-        self.R.copy_from(&r.generic_slice((0, 0), (x_size, x_size)));
-        self.r.copy_from(&r.generic_slice((0, x_size.value()), (x_size, Const::<1>)));
+        self.R.copy_from(&r.generic_view((0, 0), (x_size, x_size)));
+        self.r.copy_from(&r.generic_view((0, x_size.value()), (x_size, Const::<1>)));
 
         Ok(())
     }
