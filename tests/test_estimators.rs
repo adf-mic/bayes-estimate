@@ -17,7 +17,6 @@ use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
 
 mod fat_estimators;
-mod realfield;
 
 #[test]
 fn test_covariance() {
