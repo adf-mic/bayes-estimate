@@ -12,7 +12,7 @@ license = "MIT"
 
 
 [dependencies]
-nalgebra = {version = "0.32.1"}
+nalgebra = {version = "0.32"}
 rand_core = "0.6"
 rand_distr = "0.4"
 num-traits = "0.2"
