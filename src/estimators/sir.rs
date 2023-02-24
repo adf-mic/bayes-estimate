@@ -3,10 +3,10 @@
 //! Also know as a weighted Booststrap.
 //!
 //! References
-//!  [1] "Novel approach to nonlinear-non-Guassian Bayesian state estimation"
+//!  [1] "Novel approach to nonlinear-non-Gaussian Bayesian state estimation"
 //!   NJ Gordon, DJ Salmond, AFM Smith IEE Proceeding-F Vol.140 No.2 April 1993
 //!  [2] Building Robust Simulation-based Filter for Evolving Data Sets"
-//!   J Carpenter, P Clifford, P Fearnhead Technical Report Unversity of Oxford
+//!   J Carpenter, P Clifford, P Fearnhead Technical Report University of Oxford
 //!
 //! A variety of resampling algorithms can be used for SIR.
 //! There are implementations for two algorithms:
@@ -172,7 +172,7 @@ impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
 /// this allows comparing of the two ordered lists w(cumulative) and ur (the sorted random draws).
 ///
 /// Returns:
-/// number of times this particle should be resampled,
+/// number of times each particle should be resampled,
 /// number of unique particles (number of non zeros in resamples),
 /// conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
@@ -226,7 +226,7 @@ pub fn standard_resampler(l: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<
 /// Complexity O(n)
 ///
 /// Returns:
-/// number of times this particle should be resampled,
+/// number of times each particle should be resampled,
 /// number of unqiue particles (number of non zeros in resamples),
 /// conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
