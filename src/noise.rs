@@ -14,8 +14,8 @@ use crate::matrix::check_non_negativ;
 ///
 /// Noise represented as a the noise variance vector.
 pub struct UncorrelatedNoise<N: RealField, QD: Dim>
-    where
-        DefaultAllocator: Allocator<N, QD>
+where
+    DefaultAllocator: Allocator<N, QD>,
 {
     /// Noise variance
     pub q: OVector<N, QD>,
@@ -25,11 +25,11 @@ pub struct UncorrelatedNoise<N: RealField, QD: Dim>
 ///
 /// Noise represented as a the noise covariance matrix.
 pub struct CorrelatedNoise<N: RealField, D: Dim>
-    where
-        DefaultAllocator: Allocator<N, D, D>
+where
+    DefaultAllocator: Allocator<N, D, D>,
 {
     /// Noise covariance
-    pub Q: OMatrix<N, D, D>
+    pub Q: OMatrix<N, D, D>,
 }
 
 /// Additive noise.
@@ -37,8 +37,8 @@ pub struct CorrelatedNoise<N: RealField, D: Dim>
 /// Noise represented as a the noise variance vector and a noise coupling matrix.
 /// The noise covariance is G.q.G'.
 pub struct CoupledNoise<N: RealField, D: Dim, QD: Dim>
-    where
-        DefaultAllocator: Allocator<N, D, QD> + Allocator<N, QD>,
+where
+    DefaultAllocator: Allocator<N, D, QD> + Allocator<N, QD>,
 {
     /// Noise variance
     pub q: OVector<N, QD>,
@@ -47,30 +47,28 @@ pub struct CoupledNoise<N: RealField, D: Dim, QD: Dim>
 }
 
 impl<'a, N: Copy + RealField, D: Dim> CorrelatedNoise<N, D>
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Creates a CorrelatedNoise from an CoupledNoise.
     pub fn from_coupled<QD: Dim>(coupled: &'a CoupledNoise<N, D, QD>) -> Self
     where
-        DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD>
+        DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
-        let mut Q = OMatrix::zeros_generic(coupled.G.shape_generic().0, coupled.G.shape_generic().0);
+        let mut Q =
+            OMatrix::zeros_generic(coupled.G.shape_generic().0, coupled.G.shape_generic().0);
         matrix::quadform_tr(&mut Q, N::one(), &coupled.G, &coupled.q, N::one());
-        CorrelatedNoise {
-            Q
-        }
+        CorrelatedNoise { Q }
     }
-
 
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
     pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self {
         let z_size = uncorrelated.q.shape_generic().0;
         let mut correlated = CorrelatedNoise {
-            Q: OMatrix::zeros_generic(z_size, z_size)
+            Q: OMatrix::zeros_generic(z_size, z_size),
         };
         for i in 0..uncorrelated.q.nrows() {
-            correlated.Q[(i,i)] = uncorrelated.q[i];
+            correlated.Q[(i, i)] = uncorrelated.q[i];
         }
 
         correlated
@@ -78,8 +76,8 @@ impl<'a, N: Copy + RealField, D: Dim> CorrelatedNoise<N, D>
 }
 
 impl<N: Copy + RealField, D: Dim> CoupledNoise<N, D, D>
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Creates a CoupledNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
@@ -94,7 +92,7 @@ impl<N: Copy + RealField, D: Dim> CoupledNoise<N, D, D>
 
         Ok(CoupledNoise {
             q: OVector::repeat_generic(uc.shape_generic().0, Const::<1>, N::one()),
-            G: uc
+            G: uc,
         })
     }
 }

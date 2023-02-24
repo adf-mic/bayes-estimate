@@ -335,13 +335,12 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
     }
-
 }
 
 #[cfg(test)]
 mod test {
-    use nalgebra::matrix;
     use super::*;
+    use nalgebra::matrix;
 
     #[test]
     fn test_UdUfactor() {
@@ -352,5 +351,5 @@ mod test {
         let rows = M.nrows();
         let rcond = udu.UdUfactor(&mut M, rows);
         println!("{} {}", M, rcond);
-
-    }}
+    }
+}

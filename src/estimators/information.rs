@@ -15,7 +15,10 @@ use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVec
 
 use crate::linalg::rcond;
 use crate::matrix::check_positive;
-use crate::models::{Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator, KalmanState};
+use crate::models::{
+    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator,
+    KalmanState,
+};
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 impl<N: RealField, D: Dim> InformationState<N, D>
@@ -31,8 +34,8 @@ where
 }
 
 impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &'static str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
@@ -64,7 +67,7 @@ where
 
 impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn predict(
         &mut self,
@@ -73,35 +76,53 @@ where
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         // Covariance
-        let mut X = self.I.clone().cholesky().ok_or("I not PD in predict")?.inverse();
+        let mut X = self
+            .I
+            .clone()
+            .cholesky()
+            .ok_or("I not PD in predict")?
+            .inverse();
 
         // Predict information matrix, and state covariance
         X.quadform_tr(N::one(), &fx, &X.clone(), N::zero());
         X += &noise.Q;
 
-        self.init(&KalmanState { x: x_pred.clone_owned(), X })?;
+        self.init(&KalmanState {
+            x: x_pred.clone_owned(),
+            X,
+        })?;
 
-        return Ok(())
+        return Ok(());
     }
 }
 
-impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationState<N, D>
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D, ZD> + Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
+impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD>
+    for InformationState<N, D>
+where
+    DefaultAllocator: Allocator<N, D, D>
+        + Allocator<N, D, ZD>
+        + Allocator<N, ZD, D>
+        + Allocator<N, ZD, ZD>
+        + Allocator<N, D>
+        + Allocator<N, ZD>,
 {
     fn observe_innovation(
         &mut self,
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str>
-    {
+    ) -> Result<(), &'static str> {
         let x = self.state().unwrap();
-        let noise_inv = noise.Q.clone().cholesky().ok_or("Q not PD in observe")?.inverse();
+        let noise_inv = noise
+            .Q
+            .clone()
+            .cholesky()
+            .ok_or("Q not PD in observe")?
+            .inverse();
         let info = self.observe_info(hx, &noise_inv, &(s + hx * x));
         self.add_information(&info);
 
-        return Ok(())
+        return Ok(());
     }
 }
 
@@ -119,7 +140,8 @@ where
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
     where
-        DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD, D> + Allocator<N, QD>,
+        DefaultAllocator:
+            Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD, D> + Allocator<N, QD>,
     {
         let I_shape = self.I.shape_generic();
 
@@ -157,11 +179,12 @@ where
     pub fn observe_info<ZD: Dim>(
         &self,
         hx: &OMatrix<N, ZD, D>,
-        noise_inv: &OMatrix<N, ZD, ZD>,  // Inverse of correlated noise model
-        z: &OVector<N, ZD>
+        noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
+        z: &OVector<N, ZD>,
     ) -> InformationState<N, D>
     where
-        DefaultAllocator: Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, D, ZD> + Allocator<N, ZD>
+        DefaultAllocator:
+            Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, D, ZD> + Allocator<N, ZD>,
     {
         // Observation Information
         let HxTZI = hx.tr_mul(noise_inv);

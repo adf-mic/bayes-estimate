@@ -1,9 +1,9 @@
 #![allow(dead_code)]
 
+use nalgebra::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
 use nalgebra::{allocator::Allocator, DefaultAllocator, U1, U2};
 use nalgebra::{Const, Dim, DimName, Dyn};
 use nalgebra::{OMatrix, RealField, Vector2};
-use nalgebra::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
 
 trait GenricDim<D: Dim> {
     fn dim(&self) -> D;
@@ -25,8 +25,10 @@ impl GenricDim<U2> for UseU2 {
 }
 
 fn test_dimeq<D1: Dim, D2: Dim>()
-where ShapeConstraint: DimEq<D1, D2>
-{}
+where
+    ShapeConstraint: DimEq<D1, D2>,
+{
+}
 
 #[test]
 pub fn try_test_dimeq() {

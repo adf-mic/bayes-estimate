@@ -12,7 +12,9 @@ use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVec
 
 use crate::linalg::rcond;
 use crate::matrix::check_non_negativ;
-use crate::models::{Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState};
+use crate::models::{
+    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState,
+};
 use crate::noise::CorrelatedNoise;
 
 impl<N: RealField, D: Dim> KalmanState<N, D>
@@ -28,8 +30,8 @@ where
 }
 
 impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
-    where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &'static str> {
         Ok(self.x.clone())
@@ -56,7 +58,7 @@ where
 
 impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn predict(
         &mut self,
@@ -66,7 +68,8 @@ where
     ) -> Result<(), &'static str> {
         self.x = x_pred.clone();
         // X = Fx.X.FX' + Q
-        self.X.quadform_tr(N::one(), &fx, &self.X.clone(), N::zero());
+        self.X
+            .quadform_tr(N::one(), &fx, &self.X.clone(), N::zero());
         self.X += &noise.Q;
 
         Ok(())
@@ -75,7 +78,12 @@ where
 
 impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, D, ZD> + Allocator<N, D> + Allocator<N, ZD>
+    DefaultAllocator: Allocator<N, D, D>
+        + Allocator<N, ZD, ZD>
+        + Allocator<N, ZD, D>
+        + Allocator<N, D, ZD>
+        + Allocator<N, D>
+        + Allocator<N, ZD>,
 {
     fn observe_innovation(
         &mut self,
@@ -83,7 +91,6 @@ where
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str> {
-
         // S = Hx.X.Hx' + Q
         let mut S = noise.Q.clone();
         S.quadform_tr(N::one(), hx, &self.X, N::one());
@@ -100,4 +107,3 @@ where
         Ok(())
     }
 }
-
