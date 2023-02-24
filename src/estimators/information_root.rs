@@ -11,7 +11,6 @@ use nalgebra::{
 };
 use nalgebra::{OMatrix, OVector, RealField, QR};
 
-use crate::linalg::cholesky;
 use crate::linalg::cholesky::UDU;
 use crate::matrix::check_positive;
 use crate::models::{

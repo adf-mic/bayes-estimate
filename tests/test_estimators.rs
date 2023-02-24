@@ -127,6 +127,7 @@ where
     OMatrix::<N, R, C>::from_iterator_generic(r, c, m.iter().cloned())
 }
 
+/// Simple test with linear models.
 pub mod simple {
     use nalgebra::{allocator::Allocator, DefaultAllocator};
     use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, Matrix2x1, OVector, Vector1, Vector2};
@@ -265,6 +266,7 @@ pub mod simple {
     }
 }
 
+/// A non-linear test with range angle observation model.
 pub mod rtheta {
     use std::f64::consts::PI;
 
@@ -276,8 +278,6 @@ pub mod rtheta {
 
     use super::fat_estimators::*;
     use super::new_copy;
-
-    const NOISE_MODEL: bool = true;
 
     const RANGE_NOISE: f64 = 0.1;
     const ANGLE_NOISE: f64 = 0.1f64 * PI / 180.;
@@ -452,9 +452,6 @@ pub mod rtheta {
             let oo = est.kalman_state().unwrap();
             println!("obs={:.6}{:.6}", oo.x, oo.X);
             est.trace_state();
-
-            // Jump the true postion back an forth around the y axis, making the observes angle discontinues
-            // truth[1] = -truth[1]
         }
 
         let est_state = Estimator::state(est).unwrap();
