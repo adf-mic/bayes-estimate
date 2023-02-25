@@ -94,8 +94,7 @@ where
         self.R.copy_from(&state.X);
         let rcond = udu.UCfactor_n(&mut self.R, state.X.nrows());
         check_positive(rcond, "X not PD")?;
-        let singular = udu.UTinverse(&mut self.R);
-        assert!(!singular, "singular R"); // unexpected check_positive should prevent singular
+        udu.UTinverse(&mut self.R).unwrap(); // check_positive should prevent singular
 
         // Information Root state, r=R*x
         self.r = &self.R * &state.x;
@@ -141,8 +140,7 @@ where
         let mut QI = noise.Q.clone();
         let rcond = udu.UCfactor_n(&mut QI, s.nrows());
         check_positive(rcond, "Q not PD")?;
-        let singular = udu.UTinverse(&mut QI);
-        assert!(!singular, "singular QI"); // unexpected check_positive should prevent singular
+        udu.UTinverse(&mut QI).unwrap(); // check_positive should prevent singular
 
         let x = self.state()?;
         self.observe_info(&(s + hx * x), hx, &QI)

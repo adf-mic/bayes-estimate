@@ -23,7 +23,7 @@ where
 
 /// Additive noise.
 ///
-/// Noise represented as a the noise covariance matrix.
+/// Noise represented as a noise covariance matrix.
 pub struct CorrelatedNoise<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D>,
@@ -34,7 +34,7 @@ where
 
 /// Additive noise.
 ///
-/// Noise represented as a the noise variance vector and a noise coupling matrix.
+/// Noise represented as a noise variance vector and a noise coupling matrix.
 /// The noise covariance is G.q.G'.
 pub struct CoupledNoise<N: RealField, D: Dim, QD: Dim>
 where

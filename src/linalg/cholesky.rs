@@ -1,17 +1,14 @@
 #![allow(non_snake_case)]
 
-//! Cholesky and Modified Cholesky factorisations.
+//! Cholesky and modified Cholesky factorisations.
 //!
-//! UdU' and LdL' factorisations of positive semi-definite matrices. Where:
+//! UdU' factorisations of positive semi-definite matrices. Where:
 //! U is unit upper triangular
 //! d is diagonal
-//! L is unit lower triangular
 //!
 //! Storage:
 //! UD format of UdU' factor
 //! strict_upper_triangle(UD) = strict_upper_triangle(U), diagonal(UD) = d, strict_lower_triangle(UD) ignored or zeroed
-//! LD format of LdL' factor
-//! strict_lower_triangle(LD) = strict_lower_triangle(L), diagonal(LD) = d, strict_upper_triangle(LD) ignored or zeroed
 //!
 //! Reference
 //! G+A: "Kalman filtering Theory and Practice" Mohinder S. Grewal, Angus P. Andrews QA402.3.G695 1995
@@ -27,6 +24,7 @@ pub struct UDU<N: RealField> {
 }
 
 impl<N: Copy + RealField> UDU<N> {
+
     pub fn new() -> UDU<N> {
         UDU {
             zero: N::zero(),
@@ -63,14 +61,13 @@ impl<N: Copy + RealField> UDU<N> {
         }
     }
 
-    /// In place modified upper triangular Cholesky factor of a Positive definite or semi-definite matrix M
+    /// In place modified upper triangular Cholesky factor of a positive definite or semi-definite matrix M.
     ///
     /// Reference: G+A p.219 right side of table
     ///
     /// Algorithm has good locality of reference and preferable for large matrices.
-    /// Infinity values on the diagonal cannot be factorised
     ///
-    /// Input: M, n=last column to be included in factorisation, Strict lower triangle of M is ignored in computation
+    /// Input: M, n=last column to be included in factorisation, strict lower triangle of M is ignored in computation
     ///
     /// Output: M as UdU' factor
     ///
@@ -117,11 +114,11 @@ impl<N: Copy + RealField> UDU<N> {
         UDU::UdUrcond(M)
     }
 
-    /// In place upper triangular Cholesky factor of a Positive definite or semi-definite matrix M.
+    /// In place upper triangular Cholesky factor of a positive definite or semi-definite matrix M.
     ///
     /// Reference: G+A p.218
     ///
-    /// Input: M, n=last column to be included in factorisation, Strict lower triangle of M is ignored in computation
+    /// Input: M, n=last column to be included in factorisation, strict lower triangle of M is ignored in computation
     ///
     /// Output: M as UC*UC' factor, upper_triangle(M) = UC
     ///
@@ -180,8 +177,8 @@ impl<N: Copy + RealField> UDU<N> {
     ///
     /// Output: UD: inv(U), inv(d)
     ///
-    /// Return: singularity (of d), true iff d has a zero element
-    pub fn UdUinverse<R: Dim, C: Dim>(&self, UD: &mut OMatrix<N, R, C>) -> bool
+    /// Return: singularity (of d), Err iff d has a zero element
+    pub fn UdUinverse<R: Dim, C: Dim>(&self, UD: &mut OMatrix<N, R, C>) -> Result<(), ()>
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -213,7 +210,7 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        singular
+        if singular {Err(())} else {Ok(())}
     }
 
     /// In-place (destructive) inversion of upper triangular matrix in U.
@@ -221,7 +218,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Output: U: inv(U)
     ///
     /// Return: singularity (of U), true iff diagonal of U has a zero element
-    pub fn UTinverse<R: Dim, C: Dim>(&self, U: &mut OMatrix<N, R, C>) -> bool
+    pub fn UTinverse<R: Dim, C: Dim>(&self, U: &mut OMatrix<N, R, C>) -> Result<(), ()>
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
@@ -248,10 +245,10 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        singular
+        if singular {Err(())} else {Ok(())}
     }
 
-    /// In-place recomposition of Symmetric matrix from U'dU factor store in UD format.
+    /// In-place recomposition of symmetric matrix from U'dU factor store in UD format.
     ///
     /// Generally used for recomposing result of UdUinverse.
     /// Note definiteness of result depends purely on diagonal(M) i.e. if d is positive definite (>0) then result is positive definite
@@ -263,9 +260,9 @@ impl<N: Copy + RealField> UDU<N> {
     /// However M(i,j) only dependent R(k<=i), C(k<=j) due to zeros.
     /// Therefore in place multiple sequences such k < i <= j
     ///
-    /// Input: M - U'dU factorisation (UD format)
+    /// Input: U'dU factorisation (UD format)
     ///
-    /// Output: M - U'dU recomposition (symmetric)
+    /// Output:  U'dU recomposition (symmetric)
     pub fn UdUrecompose_transpose<R: Dim, C: Dim>(M: &mut OMatrix<N, R, C>)
     where
         DefaultAllocator: Allocator<N, R, C>,
@@ -343,13 +340,21 @@ mod test {
     use nalgebra::matrix;
 
     #[test]
-    fn test_UdUfactor() {
-        let mut M = matrix![f32::INFINITY, 1.; f32::NAN, 5000.];
-        println!("{}", M);
+    /// Test UdU factor, inverse, recompose result in identity.
+    ///
+    fn test_factor_inverse() {
+        let M = matrix![2., 1.; 0., 5000.];
 
         let udu = UDU::new();
         let rows = M.nrows();
-        let rcond = udu.UdUfactor(&mut M, rows);
-        println!("{} {}", M, rcond);
+
+        let mut MI = M.clone();
+        let rcond = udu.UdUfactor(&mut MI, rows);
+        approx::assert_relative_eq!(rcond,  0.0004, max_relative = 0.001);
+
+        udu.UdUinverse(&mut MI).unwrap();
+        UDU::UdUrecompose_transpose(&mut MI);
+        let I = &MI * &M;
+        approx::assert_relative_eq!(I.determinant(), 1., max_relative = 0.001);
     }
 }
