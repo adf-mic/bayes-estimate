@@ -126,6 +126,8 @@ impl<N: Copy + RealField> UDU<N> {
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
+        M.fill_lower_triangle(self.zero, 1);
+
         for j in (0..n).rev() {
             let mut d = M[(j, j)];
 
@@ -148,7 +150,7 @@ impl<N: Copy + RealField> UDU<N> {
                 // Possibly semi-definite, check not negative
                 for i in 0..j {
                     if M[(i, j)] != self.zero {
-                        return self.one;
+                        return self.minus_one;
                     }
                 }
             } else {
@@ -157,7 +159,6 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        M.fill_lower_triangle(self.zero, 1);
 
         // Estimate the reciprocal condition number
         self.UCrcond(M)
