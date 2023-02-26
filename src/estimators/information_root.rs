@@ -38,16 +38,22 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub fn new_zero(d: D) -> InformationRootState<N, D> {
-        InformationRootState {
-            r: OVector::zeros_generic(d, Const::<1>),
-            R: OMatrix::zeros_generic(d, d),
-        }
+    pub fn new(state: &KalmanState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
+        // Information Root, inv(R).inv(R)' = X
+        let udu = UDU::new();
+        let mut R = state.X.clone();
+        let rcond = udu.UCfactor_n(&mut R, state.X.nrows());
+        check_positive(rcond, "X not PD")?;
+        udu.UTinverse(&mut R).unwrap(); // check_positive should prevent singular
+
+        // Information Root state, r=R*x
+        let r = &R * &state.x;
+        Ok( InformationRootState { r: r, R: R } )
     }
 
-    pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<N, &str> {
+    pub fn new_information(state: &InformationState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
         // Information Root, R'.R = I
-        self.R = state
+        let R = state
             .I
             .clone()
             .cholesky()
@@ -56,12 +62,19 @@ where
             .transpose();
 
         // Information Root state, r=inv(R)'.i
-        let shape = self.R.shape_generic();
+        let shape = R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
-        self.R.solve_upper_triangular_mut(&mut RI);
-        self.r = RI.tr_mul(&state.i);
+        R.solve_upper_triangular_mut(&mut RI);
+        let r = RI.tr_mul(&state.i);
+        Ok( InformationRootState { r: r, R: R } )
+    }
 
-        Ok(UDU::UdUrcond(&state.I))
+    pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<(), &str> {
+        let infoRootState = InformationRootState::new_information(state)?;
+        self.r = infoRootState.r;
+        self.R = infoRootState.R;
+
+        Ok(())
     }
 
     pub fn information_state(&self) -> Result<InformationState<N, D>, &str> {
@@ -89,15 +102,9 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        // Information Root, inv(R).inv(R)' = X
-        let udu = UDU::new();
-        self.R.copy_from(&state.X);
-        let rcond = udu.UCfactor_n(&mut self.R, state.X.nrows());
-        check_positive(rcond, "X not PD")?;
-        udu.UTinverse(&mut self.R).unwrap(); // check_positive should prevent singular
-
-        // Information Root state, r=R*x
-        self.r = &self.R * &state.x;
+        let infoRootState = InformationRootState::new(state)?;
+        self.r = infoRootState.r;
+        self.R = infoRootState.R;
 
         Ok(())
     }

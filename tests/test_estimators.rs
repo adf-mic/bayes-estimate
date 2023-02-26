@@ -10,6 +10,7 @@ use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 use nalgebra::{Const, DefaultAllocator, Dim, Dyn, OVector};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
+use bayes_estimate::estimators::information_root::InformationRootState;
 
 use bayes_estimate::estimators::sir::SampleState;
 use bayes_estimate::estimators::ud::UDState;
@@ -39,26 +40,26 @@ fn test_information() {
 
 #[test]
 fn test_information_root() {
-    simple::test_estimator(&mut zero_information(Const::<2>));
-    simple::test_estimator(&mut zero_information(Dyn(2)));
+    simple::test_estimator(&mut zero_information_root(Const::<2>));
+    simple::test_estimator(&mut zero_information_root(Dyn(2)));
 }
 
 #[test]
 fn test_ud() {
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Const::<2>),
+        ud: zero_ud(Const::<2>),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Const::<2>),
+        ud: zero_ud(Const::<2>),
         obs_uncorrelated: false,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Dyn(2)),
+        ud: zero_ud(Dyn(2)),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: UDState::new_zero(Dyn(2)),
+        ud: zero_ud(Dyn(2)),
         obs_uncorrelated: false,
     });
 }
@@ -135,6 +136,25 @@ fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
         I: OMatrix::zeros_generic(d, d),
     }
 }
+
+fn zero_information_root<D: Dim>(d: D) -> InformationRootState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+{
+    InformationRootState {
+        r: OVector::zeros_generic(d, Const::<1>),
+        R: OMatrix::zeros_generic(d, d),
+    }
+}
+
+fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+{
+    UDState::new(OMatrix::<f64, D, D>::zeros_generic(d, d),
+        OVector::zeros_generic(d, Const::<1>))
+}
+
 
 fn zero_unscented<D: Dim>(d: D) -> UnscentedDuplexState<f64, D>
     where

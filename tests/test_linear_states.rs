@@ -24,7 +24,7 @@ fn test_init_matches_state() {
     );
     assert_kalman_eq(&kalman_state, &information_state.kalman_state().unwrap());
 
-    let mut information_root_state = InformationRootState::new_zero(Const::<2>);
+    let mut information_root_state = InformationRootState::new(&kalman_state).unwrap();
     information_root_state.init(&kalman_state).unwrap();
     println!(
         "InformationRoot from Kalman {:} {:}",

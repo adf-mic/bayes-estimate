@@ -51,17 +51,6 @@ where
         }
     }
 
-    /// Create a UDState for given state dimensions.
-    ///
-    /// d is the size of states vector and rows in UD.
-    pub fn new_zero(d: D) -> Self {
-        UDState {
-            UD: OMatrix::<N, D, D>::zeros_generic(d, d),
-            x: OVector::zeros_generic(d, Const::<1>),
-            udu: UDU::new(),
-        }
-    }
-
     pub fn predict<QD: Dim>(
         &mut self,
         fx: &OMatrix<N, D, D>,
@@ -389,7 +378,7 @@ where
             let Fx_j = Fx.column(j);
             let ds = &scratch.d.rows_range(0..j);
             for i in 0..nx {
-                UD_j[i] = Fx_j[i] + Fx.row(i).columns_range(0..j).dot(ds);
+                UD_j[i] = Fx_j[i] + Fx.row(i).columns_range(0..j).tr_dot(ds);
             }
         }
         if nx > 0 {
