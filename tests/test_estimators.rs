@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 //! Test the numerical operations of estimator implementations.
 //!
 //! [`covariance`], [`information`], [`information_root`], [`ud`] and [`unscented`] linearised estimator implementations are tested.
@@ -39,9 +41,21 @@ fn test_information() {
 }
 
 #[test]
+fn test_information_rtheta() {
+    rtheta::test_estimator(&mut zero_information(Const::<3>));
+    rtheta::test_estimator(&mut zero_information(Dyn(3)));
+}
+
+#[test]
 fn test_information_root() {
     simple::test_estimator(&mut zero_information_root(Const::<2>));
     simple::test_estimator(&mut zero_information_root(Dyn(2)));
+}
+
+#[test]
+fn test_information_root_rtheta() {
+    rtheta::test_estimator(&mut zero_information_root(Const::<3>));
+    rtheta::test_estimator(&mut zero_information_root(Dyn(3)));
 }
 
 #[test]
@@ -65,9 +79,28 @@ fn test_ud() {
 }
 
 #[test]
+fn test_ud_rthetha() {
+    // UD is restricted to uncorrelated observation noise when the observation model is non linear
+    rtheta::test_estimator(&mut FatUDState {
+        ud: zero_ud(Const::<3>),
+        obs_uncorrelated: true,
+    });
+    rtheta::test_estimator(&mut FatUDState {
+        ud: zero_ud(Dyn(3)),
+        obs_uncorrelated: true,
+    });
+}
+
+#[test]
 fn test_unscented() {
     simple::test_estimator(&mut zero_unscented(Const::<2>));
     simple::test_estimator(&mut zero_unscented(Dyn(2)));
+}
+
+#[test]
+fn test_unscented_rtheta() {
+    rtheta::test_estimator(&mut zero_unscented(Const::<3>));
+    rtheta::test_estimator(&mut zero_unscented(Dyn(3)));
 }
 
 #[test]
@@ -355,8 +388,8 @@ pub mod rtheta {
         DefaultAllocator: Allocator<f64, D>,
     {
         let mut xp = OVector::zeros_generic(x.shape_generic().0, Const::<1>);
-        xp[0] = x[0];
-        xp[1] = 0.1 * x[0] + 0.9 * x[1];
+        xp[0] = 0.9 * x[0] + 0.1 * x[1];
+        xp[1] = x[1];
         xp[2] = x[2];
         xp
     }
@@ -373,20 +406,20 @@ pub mod rtheta {
     }
 
     fn normalize_angle(a: &mut f64, a0: f64) {
-        let mut d = (*a - a0) % 2. * PI;
+        let mut d = (*a - a0) % (2. * PI);
         if d >= PI {
             d -= 2. * PI
         } else if d < -PI {
             d += 2. * PI
         }
-        *a += d;
+        *a = a0 + d;
     }
 
     fn h_normalize(z: &mut OVector<f64, U2>, z0: &OVector<f64, U2>) {
         normalize_angle(&mut z[1], z0[1]);
     }
 
-    fn hx<D: Dim>(x: &OVector<f64, D>) -> OMatrix<f64, U2, D>
+    fn H<D: Dim>(x: &OVector<f64, D>) -> OMatrix<f64, U2, D>
     where
         DefaultAllocator: Allocator<f64, U2, D> + Allocator<f64, D>,
     {
@@ -422,7 +455,7 @@ pub mod rtheta {
     {
         let d = est.dim();
 
-        let linear_pred_model = new_copy(
+        let F = new_copy(
             d,
             d,
             matrix![
@@ -457,13 +490,13 @@ pub mod rtheta {
         };
 
         // True position
-        const TRUTH: Vector2<f64> = Vector2::new(1., 0.);
+        const TRUTH: Vector2<f64> = Vector2::new(1., 0.1);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
         const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
         let init_state: KalmanState<f64, D> = KalmanState {
             // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
-            x: new_copy(d, Const::<1>, Vector3::new(1., -0.2, 0.0)),
+            x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
             X: new_copy(
                 d,
                 d,
@@ -490,14 +523,14 @@ pub mod rtheta {
         for _c in 0..2 {
             let predict_x = est.state().unwrap();
             let predict_xp = f(&predict_x);
-            est.predict_fn(&predict_xp, f, &linear_pred_model, &additive_noise);
+            est.predict_fn(&predict_xp, f, &F, &additive_noise);
             let pp = KalmanEstimator::kalman_state(est).unwrap();
             println!("pred={:.6}{:.6}", pp.x, pp.X);
             est.trace_state();
 
             let z = h(&TRUTH);
-            let hx = hx(&pp.x);
-            est.observe_any(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
+            let H = H(&pp.x);
+            est.observe_any(&z, h, h_normalize, &H, &co_obs_noise).unwrap();
 
             let oo = est.kalman_state().unwrap();
             println!("obs={:.6}{:.6}", oo.x, oo.X);
@@ -506,8 +539,8 @@ pub mod rtheta {
 
         let est_state = Estimator::state(est).unwrap();
         let z = h(&TRUTH);
-        let hx = hx(&est_state);
-        est.observe_any(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
+        let H = H(&est_state);
+        est.observe_any(&z, h, h_normalize, &H, &co_obs_noise).unwrap();
 
         let xx = est.kalman_state().unwrap();
         println!("final={:.6}{:.6}", xx.x, xx.X);

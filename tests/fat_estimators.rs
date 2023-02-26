@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 //! Provide FatEstimator trait to allow for testing of many estimators with disparate requirements.
 //!
 //! This defines predict and observe operations using linearised models to be tested.
@@ -56,7 +58,7 @@ where
         &mut self,
         x_pred: &OVector<f64, D>,
         f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        fx: &OMatrix<f64, D, D>,
+        F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) where
         DefaultAllocator: Allocator<f64, D, U1> + Allocator<f64, U1>;
@@ -67,7 +69,7 @@ where
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
         h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        hx: &OMatrix<f64, ZD, D>,
+        H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str>;
 }
@@ -90,13 +92,13 @@ where
         &mut self,
         x_pred: &OVector<f64, D>,
         _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        fx: &OMatrix<f64, D, D>,
+        F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
         ExtendedLinearPredictor::<f64, D>::predict(
             self,
             x_pred,
-            fx,
+            F,
             &CorrelatedNoise::from_coupled::<QD>(noise),
         )
         .unwrap();
@@ -106,11 +108,13 @@ where
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
-        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        hx: &OMatrix<f64, ZD, D>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        ExtendedLinearObserver::observe_innovation(self, &(z - h(&self.x)), hx, noise)
+        let mut hx = h(&self.x);
+        h_normalize(&mut hx, &z);
+        ExtendedLinearObserver::observe_innovation(self, &(z - hx), H, noise)
     }
 }
 
@@ -136,13 +140,13 @@ where
         &mut self,
         x_pred: &OVector<f64, D>,
         _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        fx: &OMatrix<f64, D, D>,
+        F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
         ExtendedLinearPredictor::<f64, D>::predict(
             self,
             x_pred,
-            fx,
+            F,
             &CorrelatedNoise::from_coupled::<QD>(noise),
         )
         .unwrap();
@@ -152,12 +156,14 @@ where
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
-        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        hx: &OMatrix<f64, ZD, D>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        let s = z - h(&self.state().unwrap());
-        ExtendedLinearObserver::observe_innovation(self, &s, hx, noise)?;
+        let mut hx = h(&self.state().unwrap());
+        h_normalize(&mut hx, &z);
+        let s = z - hx;
+        ExtendedLinearObserver::observe_innovation(self, &s, H, noise)?;
         Ok(())
     }
 }
@@ -215,18 +221,18 @@ where
         &mut self,
         x_pred: &OVector<f64, D>,
         _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        fx: &OMatrix<f64, D, D>,
+        F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        InformationRootState::predict::<QD>(self, x_pred, fx, &noise).unwrap();
+        InformationRootState::predict::<QD>(self, x_pred, F, &noise).unwrap();
     }
 
     fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
-        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        hx: &OMatrix<f64, ZD, D>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str>
     where
@@ -237,8 +243,10 @@ where
             + Allocator<f64, D>
             + Allocator<f64, U1>,
     {
-        let s = &(z - h(&self.state().unwrap()));
-        ExtendedLinearObserver::observe_innovation(self, s, hx, noise)?;
+        let mut hx = h(&self.state().unwrap());
+        h_normalize(&mut hx, &z);
+        let s = z - hx;
+        ExtendedLinearObserver::observe_innovation(self, &s, H, noise)?;
 
         Ok(())
     }
@@ -298,33 +306,36 @@ where
         &mut self,
         x_pred: &OVector<f64, D>,
         _f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        fx: &OMatrix<f64, D, D>,
+        F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        self.ud.predict::<QD>(fx, x_pred, noise).unwrap();
+        self.ud.predict::<QD>(F, x_pred, noise).unwrap();
     }
 
     fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
-        _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        hx: &OMatrix<f64, ZD, D>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
         if self.obs_uncorrelated {
-            let s = &(z - h(&self.state().unwrap()));
-            let noise_single = UncorrelatedNoise::<f64, ZD> {
+            assert_eq!(noise.Q.upper_triangle() - Matrix::from_diagonal(&noise.Q.diagonal()),
+                       Matrix::zeros_generic(noise.Q.shape_generic().0, noise.Q.shape_generic().1));
+            let mut hx = h(&self.state().unwrap());
+            h_normalize(&mut hx, &z);
+            let s = z - hx;
+            let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> {
                 q: noise.Q.diagonal(),
             };
             self.ud
-                .observe_innovation::<ZD>(s, hx, &noise_single)
+                .observe_innovation::<ZD>(&s, H, &uncorrelated_noise)
                 .map(|_rcond| {})
         } else {
             let noise_fac = CorrelatedFactorNoise::from_correlated(&noise)?;
-            let h_normalize = |_h: &mut OVector<f64, ZD>, _h0: &OVector<f64, ZD>| {};
             self.ud
-                .observe_linear_correlated::<ZD>(z, hx, h_normalize, &noise_fac)
+                .observe_linear_correlated::<ZD>(z, H, h_normalize, &noise_fac)
                 .map(|_rcond| {})
         }
     }
@@ -359,7 +370,7 @@ where
         &mut self,
         _x_pred: &OVector<f64, D>,
         f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        _fx: &OMatrix<f64, D, D>,
+        _F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
         self.predict(f, &CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
@@ -370,7 +381,7 @@ where
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
         h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        _hx: &OMatrix<f64, ZD, D>,
+        _H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
         let hn = |x: &OVector<f64, D>| -> OVector<f64, ZD> {
@@ -443,7 +454,7 @@ where
         &mut self,
         _x_pred: &OVector<f64, D>,
         f: fn(&OVector<f64, D>) -> OVector<f64, D>,
-        _fx: &OMatrix<f64, D, D>,
+        _F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
         // Predict amd sample the noise
@@ -462,11 +473,10 @@ where
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
-        _hx: &OMatrix<f64, ZD, D>,
+        _H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        self.sample
-            .observe(sir::gaussian_observation_likelihood(z, h, noise));
+        self.sample.observe(sir::gaussian_observation_likelihood(z, h, noise));
 
         let mut resampler = if self.systematic_resampler {
             |w: &mut sir::Likelihoods, rng: &mut dyn RngCore| sir::standard_resampler(w, rng)
