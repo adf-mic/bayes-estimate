@@ -12,7 +12,7 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, Re
 
 use crate::linalg::rcond;
 use crate::matrix::quadform_tr_x;
-use crate::models::{FunctionalObserver, FunctionalPredictor, KalmanState};
+use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
 use num_traits::FromPrimitive;
 
@@ -121,6 +121,31 @@ where
         self.kalman.X.quadform_tr(N::one().neg(), &W, &S, N::one());
 
         Ok(())
+    }
+}
+
+impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D>
+for UnscentedDuplexState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+{
+    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+        Ok(self.kalman.x.clone())
+    }
+}
+
+impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
+    for UnscentedDuplexState<N, D>
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+{
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+        self.kalman = state.clone();
+        Ok(())
+    }
+
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+        Ok(self.kalman.clone())
     }
 }
 

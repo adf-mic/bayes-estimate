@@ -5,6 +5,7 @@
 //!
 //! Tests are performed with Dyn matrices and matrices with fixed dimensions.
 
+use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
 use nalgebra::{Const, DefaultAllocator, Dim, Dyn, OVector};
@@ -12,6 +13,7 @@ use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 
 use bayes_estimate::estimators::sir::SampleState;
 use bayes_estimate::estimators::ud::UDState;
+use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
 use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
 
@@ -41,26 +43,6 @@ fn test_information_root() {
     simple::test_estimator(&mut zero_information(Dyn(2)));
 }
 
-fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
-where
-    DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
-{
-    KalmanState {
-        x: OVector::zeros_generic(d, Const::<1>),
-        X: OMatrix::zeros_generic(d, d),
-    }
-}
-
-fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
-where
-    DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
-{
-    InformationState {
-        i: OVector::zeros_generic(d, Const::<1>),
-        I: OMatrix::zeros_generic(d, d),
-    }
-}
-
 #[test]
 fn test_ud() {
     simple::test_estimator(&mut FatUDState {
@@ -83,8 +65,8 @@ fn test_ud() {
 
 #[test]
 fn test_unscented() {
-    simple::test_estimator(&mut FatUnscentedState::new_zero(Const::<2>));
-    simple::test_estimator(&mut FatUnscentedState::new_zero(Dyn(2)));
+    simple::test_estimator(&mut zero_unscented(Const::<2>));
+    simple::test_estimator(&mut zero_unscented(Dyn(2)));
 }
 
 #[test]
@@ -133,6 +115,37 @@ fn test_sir() {
         });
     }
 }
+
+fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+{
+    KalmanState {
+        x: OVector::zeros_generic(d, Const::<1>),
+        X: OMatrix::zeros_generic(d, d),
+    }
+}
+
+fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+{
+    InformationState {
+        i: OVector::zeros_generic(d, Const::<1>),
+        I: OMatrix::zeros_generic(d, d),
+    }
+}
+
+fn zero_unscented<D: Dim>(d: D) -> UnscentedDuplexState<f64, D>
+    where
+        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+{
+    UnscentedDuplexState {
+        kalman: zero_covariance(d),
+        kappa: (3 - d.value()) as f64,
+    }
+}
+
 
 /// Create a Dyn or Static copy.
 fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C1>>(
@@ -246,16 +259,14 @@ pub mod simple {
             println!("pred={:.6}{:.6}", pp.x, pp.X);
             est.trace_state();
 
-            est.observe(&z, h, h_normalize, &linear_obs_model, &co_obs_noise)
-                .unwrap();
+            est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise).unwrap();
 
             let oo = est.kalman_state().unwrap();
             println!("obs={:.6}{:.6}", oo.x, oo.X);
             est.trace_state();
         }
 
-        est.observe(&z, h, h_normalize, &linear_obs_model, &co_obs_noise)
-            .unwrap();
+        est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise).unwrap();
 
         let xx = est.kalman_state().unwrap();
         println!("final={:.6}{:.6}", xx.x, xx.X);
@@ -466,7 +477,7 @@ pub mod rtheta {
 
             let z = h(&TRUTH);
             let hx = hx(&pp.x);
-            est.observe(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
+            est.observe_any(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
 
             let oo = est.kalman_state().unwrap();
             println!("obs={:.6}{:.6}", oo.x, oo.X);
@@ -476,7 +487,7 @@ pub mod rtheta {
         let est_state = Estimator::state(est).unwrap();
         let z = h(&TRUTH);
         let hx = hx(&est_state);
-        est.observe(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
+        est.observe_any(&z, h, h_normalize, &hx, &co_obs_noise).unwrap();
 
         let xx = est.kalman_state().unwrap();
         println!("final={:.6}{:.6}", xx.x, xx.X);

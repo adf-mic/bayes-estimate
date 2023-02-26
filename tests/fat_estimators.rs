@@ -11,7 +11,7 @@
 use std::iter::StepBy;
 
 use nalgebra::iter::MatrixIter;
-use nalgebra::{allocator::Allocator, storage::Storage, Const, DefaultAllocator};
+use nalgebra::{allocator::Allocator, storage::Storage, DefaultAllocator};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::{Matrix, Scalar};
 use nalgebra::{OMatrix, OVector, RealField};
@@ -62,7 +62,7 @@ where
         DefaultAllocator: Allocator<f64, D, U1> + Allocator<f64, U1>;
 
     /// Observation with correlected noise
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -102,7 +102,7 @@ where
         .unwrap();
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -148,7 +148,7 @@ where
         .unwrap();
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -221,7 +221,7 @@ where
         InformationRootState::predict::<QD>(self, x_pred, fx, &noise).unwrap();
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -304,7 +304,7 @@ where
         self.ud.predict::<QD>(fx, x_pred, noise).unwrap();
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -330,57 +330,8 @@ where
     }
 }
 
-/// Test Unscented estimator operations defined on a FatUnscentedState.
-pub struct FatUnscentedState<N: RealField, D: Dim>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
-{
-    pub unscented: UnscentedDuplexState<N, D>,
-}
-
-impl<N: FromPrimitive + RealField, D: Dim> FatUnscentedState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
-{
-    pub fn new_zero(d: D) -> FatUnscentedState<N, D> {
-        FatUnscentedState {
-            unscented: UnscentedDuplexState {
-                kalman: KalmanState {
-                    x: OVector::zeros_generic(d, Const::<1>),
-                    X: OMatrix::zeros_generic(d, d),
-                },
-                kappa: N::from_usize(3 - d.value()).unwrap(),
-            },
-        }
-    }
-}
-
-impl<N: RealField, D: Dim> Estimator<N, D> for FatUnscentedState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
-{
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
-        return Ok(self.unscented.kalman.x.clone());
-    }
-}
-
-impl<N: RealField, D: Dim> KalmanEstimator<N, D> for FatUnscentedState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
-{
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
-        self.unscented.kalman.x.copy_from(&state.x);
-        self.unscented.kalman.X.copy_from(&state.X);
-
-        Ok(())
-    }
-
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
-        return Ok(self.unscented.kalman.clone());
-    }
-}
-
-impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUnscentedState<f64, D>
+/// Test Unscented estimator operations defined on a UnscentedDuplexState.
+impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedDuplexState<f64, D>
 where
     DefaultAllocator: Allocator<f64, D, D>
         + Allocator<f64, D>
@@ -401,7 +352,7 @@ where
     DefaultAllocator: Allocator<usize, D, D>,
 {
     fn trace_state(&self) {
-        println!("{:}", self.unscented.kalman.X);
+        println!("{:}", self.kalman.X);
     }
 
     fn predict_fn(
@@ -411,12 +362,10 @@ where
         _fx: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        self.unscented
-            .predict(f, &CorrelatedNoise::from_coupled::<QD>(noise))
-            .unwrap();
+        self.predict(f, &CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
@@ -429,7 +378,7 @@ where
             h_normalize(&mut zp, z);
             zp
         };
-        self.unscented.observe(&z, hn, noise)
+        self.observe(&z, hn, noise)
     }
 }
 
@@ -508,7 +457,7 @@ where
         );
     }
 
-    fn observe(
+    fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
         h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
