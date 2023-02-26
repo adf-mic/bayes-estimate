@@ -150,6 +150,18 @@ fn test_sir() {
     }
 }
 
+#[test]
+fn test_sir_rtheta() {
+    let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
+    // DVector with kalman_roughening
+    let samples = vec![DVector::zeros(3); 10000];
+    rtheta::test_estimator(&mut FatSampleState {
+        sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+        systematic_resampler: false,
+        kalman_roughening: true,
+    });
+}
+
 fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
     where
         DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,

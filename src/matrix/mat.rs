@@ -2,7 +2,7 @@ use nalgebra::constraint::{DimEq, ShapeConstraint};
 use nalgebra::storage::{Storage, StorageMut};
 use nalgebra::{Dim, Matrix, RealField, SquareMatrix, Vector};
 
-/// Computes the quadratic form `self = alpha * lhs * mid * lhs.transpose() + beta * self`.
+/// Computes the quadratic form `mat = alpha * lhs * mid * lhs.transpose() + beta * mat`.
 ///
 /// 'mid' is a diagonal matrix represented by a Vector.
 pub fn quadform_tr<N: Copy + RealField, D1, S, R3, C3, S3, D4, S4>(
@@ -28,7 +28,7 @@ pub fn quadform_tr<N: Copy + RealField, D1, S, R3, C3, S3, D4, S4>(
     }
 }
 
-/// Computes the quadratic form `self = alpha * lhs * lhs.transpose() + beta * self`.
+/// Computes the quadratic form `mat = alpha * lhs * lhs.transpose() + beta * mat`.
 ///
 /// there is no 'mid'.
 pub fn quadform_tr_x<N: Copy + RealField, D1, S, R3, C3, S3>(

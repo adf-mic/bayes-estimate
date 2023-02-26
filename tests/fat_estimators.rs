@@ -458,9 +458,8 @@ where
         noise: &CoupledNoise<f64, D, QD>,
     ) {
         // Predict amd sample the noise
-        let coupled_with_q_one =
-            CoupledNoise::from_correlated(&CorrelatedNoise::from_coupled::<QD>(noise)).unwrap();
-        let sampler = sir::normal_noise_sampler_coupled(coupled_with_q_one.G);
+        let cn = &noise.G * Matrix::from_diagonal(&noise.q.map(|v| v.sqrt()));
+        let sampler = sir::normal_noise_sampler_coupled(cn);
         self.sample.predict_sampled(
             move |x: &OVector<f64, D>, rng: &mut dyn RngCore| -> OVector<f64, D> {
                 f(&x) + sampler(rng)
