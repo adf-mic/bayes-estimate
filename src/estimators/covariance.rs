@@ -21,7 +21,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         Ok(self.x.clone())
     }
 }
@@ -30,7 +30,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         self.x = state.x.clone();
         self.X = state.X.clone();
         let rcond = rcond::rcond_symetric(&self.X);
@@ -39,7 +39,7 @@ where
         Ok(())
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.clone())
     }
 }
@@ -53,7 +53,7 @@ where
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         self.x = x_pred.clone();
         // X = Fx.X.FX' + Q
         self.X
@@ -78,7 +78,7 @@ where
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         // S = Hx.X.Hx' + Q
         let mut S = noise.Q.clone();
         S.quadform_tr(N::one(), hx, &self.X, N::one());

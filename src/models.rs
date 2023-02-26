@@ -15,7 +15,7 @@ where
     DefaultAllocator: Allocator<N, D>,
 {
     /// The estimator's estimate of the system's state.
-    fn state(&self) -> Result<OVector<N, D>, &'static str>;
+    fn state(&self) -> Result<OVector<N, D>, &str>;
 }
 
 /// A functional state predictor.
@@ -30,7 +30,7 @@ where
         &mut self,
         f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &'static str>;
+    ) -> Result<(), &str>;
 }
 
 /// A functional state observer.
@@ -47,7 +47,7 @@ where
         z: &OVector<N, ZD>,
         h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str>;
+    ) -> Result<(), &str>;
 }
 
 /// Kalman state.
@@ -87,10 +87,10 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Initialise the estimator with a KalmanState.
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str>;
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str>;
 
     /// The estimator's estimate of the system's KalmanState.
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str>;
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str>;
 }
 
 /// An extended linear predictor.
@@ -106,7 +106,7 @@ where
         x_pred: &OVector<N, D>,
         Fx: &OMatrix<N, D, D>, // State tramsition matrix
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &'static str>;
+    ) -> Result<(), &str>;
 }
 
 /// An extended linear observer.
@@ -122,5 +122,5 @@ where
         s: &OVector<N, ZD>,
         Hx: &OMatrix<N, ZD, D>, // Observation matrix
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str>;
+    ) -> Result<(), &str>;
 }

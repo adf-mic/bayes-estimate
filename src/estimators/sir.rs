@@ -130,7 +130,7 @@ where
         &mut self,
         resampler: &mut Resampler,
         roughener: &mut Roughener<N, D>,
-    ) -> Result<(u32, f32), &'static str> {
+    ) -> Result<(u32, f32), &str> {
         // Resample based on likelihoods
         let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
 
@@ -150,7 +150,7 @@ impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
 where
     DefaultAllocator: Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         // Mean of distribution: mean of particles
         let s_shape = self.s[0].shape_generic();
         let mut x = OVector::zeros_generic(s_shape.0, s_shape.1);
@@ -440,7 +440,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for Samp
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         for s in self.s.iter_mut() {
             s.copy_from(&state.x);
         }
@@ -453,7 +453,7 @@ where
         Ok(())
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let x = self.state()?;
         // Covariance of distribution: covariance of particles
         let s_shape = self.s[0].shape_generic();

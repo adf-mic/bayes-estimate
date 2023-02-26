@@ -69,7 +69,7 @@ where
         h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str>;
+    ) -> Result<(), &str>;
 }
 
 /// Test covariance estimator operations defined on a KalmanState.
@@ -109,7 +109,7 @@ where
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         ExtendedLinearObserver::observe_innovation(self, &(z - h(&self.x)), hx, noise)
     }
 }
@@ -155,7 +155,7 @@ where
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         let s = z - h(&self.state().unwrap());
         ExtendedLinearObserver::observe_innovation(self, &s, hx, noise)?;
         Ok(())
@@ -228,7 +228,7 @@ where
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str>
+    ) -> Result<(), &str>
     where
         DefaultAllocator: Allocator<f64, D, D>
             + Allocator<f64, U1, U1>
@@ -257,7 +257,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         self.ud.state()
     }
 }
@@ -266,11 +266,11 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         self.ud.init(state)
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.ud.kalman_state()
     }
 }
@@ -311,7 +311,7 @@ where
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         if self.obs_uncorrelated {
             let s = &(z - h(&self.state().unwrap()));
             let noise_single = UncorrelatedNoise::<f64, ZD> {
@@ -372,7 +372,7 @@ where
         h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         _hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         let hn = |x: &OVector<f64, D>| -> OVector<f64, ZD> {
             let mut zp = h(x);
             h_normalize(&mut zp, z);
@@ -396,7 +396,7 @@ impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleState<N,
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         self.sample.state()
     }
 }
@@ -405,11 +405,11 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatS
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         self.sample.init(state)
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.sample.kalman_state()
     }
 }
@@ -464,7 +464,7 @@ where
         _h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
         _hx: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         self.sample
             .observe(sir::gaussian_observation_likelihood(z, h, noise));
 

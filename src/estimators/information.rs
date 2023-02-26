@@ -38,7 +38,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
     }
 }
@@ -47,7 +47,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         let infoState = InformationState::new(state)?;
         self.i = infoState.i;
         self.I = infoState.I;
@@ -55,7 +55,7 @@ where
         Ok(())
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         // Covariance
         let X = self.I.clone().cholesky().ok_or("Y not PD")?.inverse();
         // State
@@ -74,7 +74,7 @@ where
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         // Covariance
         let mut X = self
             .I
@@ -111,7 +111,7 @@ where
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         let x = self.state().unwrap();
         let noise_inv = noise
             .Q
@@ -138,7 +138,7 @@ where
         &mut self,
         pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &'static str>
+    ) -> Result<N, &str>
     where
         DefaultAllocator:
             Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD, D> + Allocator<N, QD>,

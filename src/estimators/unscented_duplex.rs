@@ -37,7 +37,7 @@ where
         &mut self,
         f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         // Create Unscented distribution
         let x_kappa = N::from_usize(self.kalman.x.nrows()).unwrap() + self.kappa;
         let (mut UU, _rcond) = self.kalman.to_unscented_duplex(x_kappa)?;
@@ -77,7 +77,7 @@ where
         z: &OVector<N, ZD>,
         h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         // Create Unscented distribution
         let x_kappa = N::from_usize(self.kalman.x.nrows()).unwrap() + self.kappa;
         let (UU, _rcond) = self.kalman.to_unscented_duplex(x_kappa)?;
@@ -129,7 +129,7 @@ for UnscentedDuplexState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         Ok(self.kalman.x.clone())
     }
 }
@@ -139,12 +139,12 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         self.kalman = state.clone();
         Ok(())
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.kalman.clone())
     }
 }

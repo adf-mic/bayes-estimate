@@ -45,7 +45,7 @@ where
         }
     }
 
-    pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<N, &'static str> {
+    pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<N, &str> {
         // Information Root, R'.R = I
         self.R = state
             .I
@@ -64,7 +64,7 @@ where
         Ok(UDU::UdUrcond(&state.I))
     }
 
-    pub fn information_state(&self) -> Result<InformationState<N, D>, &'static str> {
+    pub fn information_state(&self) -> Result<InformationState<N, D>, &str> {
         // Information, I = R.R'
         let I = self.R.tr_mul(&self.R);
         let x = self.state()?;
@@ -79,7 +79,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &'static str> {
+    fn state(&self) -> Result<OVector<N, D>, &str> {
         self.kalman_state().map(|res| res.x)
     }
 }
@@ -88,7 +88,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
+    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
         // Information Root, inv(R).inv(R)' = X
         let udu = UDU::new();
         self.R.copy_from(&state.X);
@@ -102,7 +102,7 @@ where
         Ok(())
     }
 
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &'static str> {
+    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let shape = self.R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
@@ -135,14 +135,14 @@ where
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), &str> {
         let udu = UDU::new();
         let mut QI = noise.Q.clone();
         let rcond = udu.UCfactor_n(&mut QI, s.nrows());
         check_positive(rcond, "Q not PD")?;
         udu.UTinverse(&mut QI).unwrap(); // check_positive should prevent singular
 
-        let x = self.state()?;
+        let x = self.state().unwrap(); // state is always defined
         self.observe_info(&(s + hx * x), hx, &QI)
     }
 }
@@ -156,7 +156,7 @@ where
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<(), &'static str>
+    ) -> Result<(), &str>
     where
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<N, DimSum<D, QD>, DimSum<D, QD>>
@@ -182,7 +182,7 @@ where
         x_pred: &OVector<N, D>,
         fx_inv: &OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &'static str>
+    ) -> Result<N, &str>
     where
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<N, DimSum<D, QD>, DimSum<D, QD>>
@@ -234,7 +234,7 @@ where
         z: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
-    ) -> Result<(), &'static str>
+    ) -> Result<(), &str>
     where
         DefaultAllocator: Allocator<N, D, D>
             + Allocator<N, ZD, D>
