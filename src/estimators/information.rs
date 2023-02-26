@@ -11,7 +11,7 @@
 //!
 //! [`InformationState`]: ../models/struct.InformationState.html
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::linalg::rcond;
 use crate::matrix::check_positive;
@@ -25,11 +25,12 @@ impl<N: RealField, D: Dim> InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub fn new_zero(d: D) -> InformationState<N, D> {
-        InformationState {
-            i: OVector::zeros_generic(d, Const::<1>),
-            I: OMatrix::zeros_generic(d, d),
-        }
+    pub fn new(state: &KalmanState<N, D>) -> Result<InformationState<N, D>, &'static str> {
+        // Information
+        let I = state.X.clone().cholesky().ok_or("X not PD")?.inverse();
+        // Information state
+        let i = &I * &state.x;
+        Ok(InformationState { i: i, I: I })
     }
 }
 
@@ -47,10 +48,9 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &'static str> {
-        // Information
-        self.I = state.X.clone().cholesky().ok_or("X not PD")?.inverse();
-        // Information state
-        self.i = &self.I * &state.x;
+        let infoState = InformationState::new(state)?;
+        self.i = infoState.i;
+        self.I = infoState.I;
 
         Ok(())
     }

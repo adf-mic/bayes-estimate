@@ -11,7 +11,7 @@
 use std::iter::StepBy;
 
 use nalgebra::iter::MatrixIter;
-use nalgebra::{allocator::Allocator, storage::Storage, DefaultAllocator};
+use nalgebra::{allocator::Allocator, storage::Storage, Const, DefaultAllocator};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::{Matrix, Scalar};
 use nalgebra::{OMatrix, OVector, RealField};
@@ -345,7 +345,10 @@ where
     pub fn new_zero(d: D) -> FatUnscentedState<N, D> {
         FatUnscentedState {
             unscented: UnscentedDuplexState {
-                kalman: KalmanState::new_zero(d),
+                kalman: KalmanState {
+                    x: OVector::zeros_generic(d, Const::<1>),
+                    X: OMatrix::zeros_generic(d, d),
+                },
                 kappa: N::from_usize(3 - d.value()).unwrap(),
             },
         }

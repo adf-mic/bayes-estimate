@@ -16,7 +16,7 @@ fn test_init_matches_state() {
     udstate.init(&kalman_state).unwrap();
     assert_kalman_eq(&kalman_state, &udstate.kalman_state().unwrap());
 
-    let mut information_state = InformationState::new_zero(Const::<2>);
+    let mut information_state = InformationState::new(&kalman_state).unwrap();
     information_state.init(&kalman_state).unwrap();
     println!(
         "Information {:} {:}",

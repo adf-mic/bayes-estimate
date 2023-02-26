@@ -24,7 +24,6 @@ pub struct UDU<N: RealField> {
 }
 
 impl<N: Copy + RealField> UDU<N> {
-
     pub fn new() -> UDU<N> {
         UDU {
             zero: N::zero(),
@@ -210,7 +209,11 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        if singular {Err(())} else {Ok(())}
+        if singular {
+            Err(())
+        } else {
+            Ok(())
+        }
     }
 
     /// In-place (destructive) inversion of upper triangular matrix in U.
@@ -245,7 +248,11 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        if singular {Err(())} else {Ok(())}
+        if singular {
+            Err(())
+        } else {
+            Ok(())
+        }
     }
 
     /// In-place recomposition of symmetric matrix from U'dU factor store in UD format.
@@ -350,7 +357,7 @@ mod test {
 
         let mut MI = M.clone();
         let rcond = udu.UdUfactor(&mut MI, rows);
-        approx::assert_relative_eq!(rcond,  0.0004, max_relative = 0.001);
+        approx::assert_relative_eq!(rcond, 0.0004, max_relative = 0.001);
 
         udu.UdUinverse(&mut MI).unwrap();
         UDU::UdUrecompose_transpose(&mut MI);

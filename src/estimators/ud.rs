@@ -313,7 +313,7 @@ where
 
         // Predict UD from model
         let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q);
-        check_non_negativ(rcond, "X not PSD")
+        check_non_negativ(rcond, "X not PSD").map(|()| rcond)
     }
 
     pub fn observe_innovation_use_scratch<ZD: Dim>(

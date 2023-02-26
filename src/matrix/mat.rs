@@ -54,9 +54,9 @@ pub fn quadform_tr_x<N: Copy + RealField, D1, S, R3, C3, S3>(
 /// Checks a the reciprocal condition number is > 0 .
 ///
 /// IEC 559 NaN values are never true
-pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<N, &str> {
+pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
     if rcond > N::zero() {
-        Ok(rcond)
+        Ok(())
     } else {
         Err(message)
     }
@@ -65,9 +65,12 @@ pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<N, &str> 
 /// Checks a the reciprocal condition number is >= 0 .
 ///
 /// IEC 559 NaN values are never true
-pub fn check_non_negativ<N: RealField>(rcond: N, message: &str) -> Result<N, &str> {
+pub fn check_non_negativ<N: RealField>(
+    rcond: N,
+    message: &'static str,
+) -> Result<(), &'static str> {
     if rcond >= N::zero() {
-        Ok(rcond)
+        Ok(())
     } else {
         Err(message)
     }

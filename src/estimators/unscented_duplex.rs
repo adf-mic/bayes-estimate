@@ -8,7 +8,7 @@
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OVector, RealField, U1};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
 
 use crate::linalg::rcond;
 use crate::matrix::quadform_tr_x;
@@ -48,9 +48,10 @@ where
         }
 
         // State covariance
-        self.kalman.init_from_unscented_duplex(&UU, self.kappa);
+        let xs = KalmanState::kalman_state(&UU, self.kappa);
+        self.kalman.x = xs.x;
         // Additive Noise
-        self.kalman.X += &noise.Q;
+        self.kalman.X = &xs.X + &noise.Q;
 
         Ok(())
     }
@@ -89,8 +90,7 @@ where
         }
 
         // Mean and covariance of observation distribution
-        let mut zZ = KalmanState::<N, ZD>::new_zero(z.shape_generic().0);
-        zZ.init_from_unscented_duplex(&ZZ, self.kappa);
+        let zZ = KalmanState::kalman_state(&ZZ, self.kappa);
         for i in 0..usize {
             ZZ[i] -= &zZ.x;
         }
@@ -129,7 +129,7 @@ where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
     /// Calculates the Kalman State from the 'UU' unscented duplex sigma points.
-    pub fn init_from_unscented_duplex(&mut self, UU: &Vec<OVector<N, D>>, kappa: N)
+    pub fn kalman_state(UU: &Vec<OVector<N, D>>, kappa: N) -> KalmanState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
     {
@@ -137,20 +137,23 @@ where
 
         let x_scale = N::from_usize((UU.len() - 1) / 2).unwrap() + kappa;
         // Mean of predicted distribution: x
-        self.x = &UU[0] * two * kappa;
+        let mut x = &UU[0] * two * kappa;
         for i in 1..UU.len() {
-            self.x += &UU[i];
+            x += &UU[i];
         }
-        self.x /= two * x_scale;
+        x /= two * x_scale;
 
         // Covariance of distribution: X
         // Center point, premult here by 2 for efficiency
-        quadform_tr_x(&mut self.X, two * kappa, &(&UU[0] - &self.x), N::zero());
+        let mut X = OMatrix::zeros_generic(x.shape_generic().0, x.shape_generic().0);
+        quadform_tr_x(&mut X, two * kappa, &(&UU[0] - &x), N::zero());
         // Remaining Unscented points
         for i in 1..UU.len() {
-            quadform_tr_x(&mut self.X, N::one(), &(&UU[i] - &self.x), N::one());
+            quadform_tr_x(&mut X, N::one(), &(&UU[i] - &x), N::one());
         }
-        self.X /= two * x_scale;
+        X /= two * x_scale;
+
+        KalmanState { x: x, X: X }
     }
 
     /// Calculates the unscented duplex sigma points from a Kalman State.
