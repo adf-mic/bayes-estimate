@@ -10,7 +10,7 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{Const, DefaultAllocator, Dim, Dyn, OVector};
+use nalgebra::{Const, DefaultAllocator, Dim, OVector};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
@@ -23,88 +23,88 @@ use fat_estimators::*;
 mod fat_estimators;
 
 #[test]
-fn test_covariance() {
-    simple::test_estimator(&mut zero_covariance(Const::<2>));
-    simple::test_estimator(&mut zero_covariance(Dyn(2)));
+fn simple_covariance() {
+    simple::test_estimator(&mut zero_covariance(simple::D));
+    simple::test_estimator(&mut zero_covariance(simple::DYN));
 }
 
 #[test]
-fn test_covariance_rtheta() {
-    rtheta::test_estimator(&mut zero_covariance(Const::<3>));
-    rtheta::test_estimator(&mut zero_covariance(Dyn(3)));
+fn rtheta_covariance() {
+    rtheta::test_estimator(&mut zero_covariance(rtheta::D));
+    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN));
 }
 
 #[test]
-fn test_information() {
-    simple::test_estimator(&mut zero_information(Const::<2>));
-    simple::test_estimator(&mut zero_information(Dyn(2)));
+fn simple_information() {
+    simple::test_estimator(&mut zero_information(simple::D));
+    simple::test_estimator(&mut zero_information(simple::DYN));
 }
 
 #[test]
-fn test_information_rtheta() {
-    rtheta::test_estimator(&mut zero_information(Const::<3>));
-    rtheta::test_estimator(&mut zero_information(Dyn(3)));
+fn rtheta_information() {
+    rtheta::test_estimator(&mut zero_information(rtheta::D));
+    rtheta::test_estimator(&mut zero_information(rtheta::DYN));
 }
 
 #[test]
-fn test_information_root() {
-    simple::test_estimator(&mut zero_information_root(Const::<2>));
-    simple::test_estimator(&mut zero_information_root(Dyn(2)));
+fn simple_information_root() {
+    simple::test_estimator(&mut zero_information_root(simple::D));
+    simple::test_estimator(&mut zero_information_root(simple::DYN));
 }
 
 #[test]
-fn test_information_root_rtheta() {
-    rtheta::test_estimator(&mut zero_information_root(Const::<3>));
-    rtheta::test_estimator(&mut zero_information_root(Dyn(3)));
+fn rtheta_information_root() {
+    rtheta::test_estimator(&mut zero_information_root(rtheta::D));
+    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN));
 }
 
 #[test]
-fn test_ud() {
+fn simple_ud() {
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(Const::<2>),
+        ud: zero_ud(simple::D),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(Const::<2>),
+        ud: zero_ud(simple::D),
         obs_uncorrelated: false,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(Dyn(2)),
+        ud: zero_ud(simple::DYN),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(Dyn(2)),
+        ud: zero_ud(simple::DYN),
         obs_uncorrelated: false,
     });
 }
 
 #[test]
-fn test_ud_rthetha() {
+fn rtheta_ud() {
     // UD is restricted to uncorrelated observation noise when the observation model is non linear
     rtheta::test_estimator(&mut FatUDState {
-        ud: zero_ud(Const::<3>),
+        ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,
     });
     rtheta::test_estimator(&mut FatUDState {
-        ud: zero_ud(Dyn(3)),
+        ud: zero_ud(rtheta::DYN),
         obs_uncorrelated: true,
     });
 }
 
 #[test]
-fn test_unscented() {
-    simple::test_estimator(&mut zero_unscented(Const::<2>));
-    simple::test_estimator(&mut zero_unscented(Dyn(2)));
+fn simple_unscented() {
+    simple::test_estimator(&mut zero_unscented(simple::D));
+    simple::test_estimator(&mut zero_unscented(simple::DYN));
 }
 
 #[test]
-fn test_unscented_rtheta() {
-    rtheta::test_estimator(&mut zero_unscented(Const::<3>));
-    rtheta::test_estimator(&mut zero_unscented(Dyn(3)));
+fn rtheta_unscented() {
+    rtheta::test_estimator(&mut zero_unscented(rtheta::D));
+    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN));
 }
 
 #[test]
-fn test_sir() {
+fn simple_sir() {
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
     {
         // Vector2
@@ -151,7 +151,7 @@ fn test_sir() {
 }
 
 #[test]
-fn test_sir_rtheta() {
+fn rtheta_sir() {
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
     // DVector with kalman_roughening
     let samples = vec![DVector::zeros(3); 10000];
@@ -226,7 +226,7 @@ where
 
 /// Simple test with linear models.
 pub mod simple {
-    use nalgebra::{allocator::Allocator, DefaultAllocator};
+    use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
     use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, Matrix2x1, OVector, Vector1, Vector2};
     use nalgebra::{Const, Dim, U1, U2};
 
@@ -235,6 +235,9 @@ pub mod simple {
 
     use super::fat_estimators::*;
     use super::new_copy;
+
+    pub const D: Const<2> = Const::<2>;
+    pub const DYN: Dyn= Dyn(2);
 
     const DT: f64 = 0.01;
     // Velocity noise, giving mean squared error bound
@@ -365,7 +368,7 @@ pub mod simple {
 pub mod rtheta {
     use std::f64::consts::PI;
 
-    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, U1, U2};
+    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2};
     use nalgebra::{matrix, Matrix2, Matrix3, Matrix3x2, OMatrix, OVector, Vector2, Vector3};
 
     use bayes_estimate::models::{Estimator, KalmanEstimator, KalmanState};
@@ -373,6 +376,9 @@ pub mod rtheta {
 
     use super::fat_estimators::*;
     use super::new_copy;
+
+    pub const D: Const<3> = Const::<3>;
+    pub const DYN: Dyn= Dyn(3);
 
     const RANGE_NOISE: f64 = 0.1;
     const ANGLE_NOISE: f64 = 0.1f64 * PI / 180.;
