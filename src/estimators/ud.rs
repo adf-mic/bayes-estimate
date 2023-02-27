@@ -333,8 +333,7 @@ where
                 rcondmin = rcond;
             }
             // State update using normalised non-linear innovation
-            scratch.w *= s[0];
-            self.x += &scratch.w;
+            self.x += &scratch.w * s[o];
         }
         Ok(rcondmin)
     }
@@ -490,8 +489,7 @@ where
         // b(n) is Unweighted Kalman gain
 
         // Compute b = DU'h, a = U'h
-        for j in (1..n).rev() {
-            // n-1..1
+        for j in (1..n).rev() { // n-1..1
             let t = self
                 .UD
                 .column(j)

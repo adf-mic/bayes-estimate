@@ -154,7 +154,7 @@ fn simple_sir() {
 fn rtheta_sir() {
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
     // DVector with kalman_roughening
-    let samples = vec![DVector::zeros(3); 10000];
+    let samples = vec![DVector::zeros(rtheta::D.value()); 10000];
     rtheta::test_estimator(&mut FatSampleState {
         sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
         systematic_resampler: false,
@@ -223,6 +223,7 @@ where
 {
     OMatrix::<N, R, C>::from_iterator_generic(r, c, m.iter().cloned())
 }
+
 
 /// Simple test with linear models.
 pub mod simple {
@@ -377,25 +378,25 @@ pub mod rtheta {
     use super::fat_estimators::*;
     use super::new_copy;
 
-    pub const D: Const<3> = Const::<3>;
-    pub const DYN: Dyn= Dyn(3);
+    pub const D: Const<2> = Const::<2>;
+    pub const DYN: Dyn= Dyn(2);
 
     const RANGE_NOISE: f64 = 0.1;
-    const ANGLE_NOISE: f64 = 0.1f64 * PI / 180.;
+    const ANGLE_NOISE: f64 = 5.0 * PI / 180.;
     const Z_CORRELATION: f64 = 0e-1; // (Un)Correlated observation model
 
     // predict model
     const X_NOISE: f64 = 0.05;
     const Y_NOISE: f64 = 0.09;
     const XY_NOISE_COUPLING: f64 = 0.05;
-    const G_COUPLING: f64 = 1.0; // Coupling in addition G terms
+    // const G_COUPLING: f64 = 1.0; // Coupling in addition G terms
 
     const INIT_X_NOISE: f64 = 0.07;
     const INIT_Y_NOISE: f64 = 0.10;
     const INIT_XY_NOISE_CORRELATION: f64 = 0.; //0.4;
-    const INIT_2_NOISE: f64 = 0.09;
+    // const INIT_2_NOISE: f64 = 0.09;
     // Use zero for singular X
-    const INIT_Y2_NOISE_CORRELATION: f64 = 0.5;
+    // const INIT_Y2_NOISE_CORRELATION: f64 = 0.5;
 
     // XY position of target - this is chosen so the observation angle is discontinues at -pi/+pi
     const TARGET: [f64; 2] = [-11., 0.];
@@ -408,7 +409,7 @@ pub mod rtheta {
         let mut xp = OVector::zeros_generic(x.shape_generic().0, Const::<1>);
         xp[0] = 0.9 * x[0] + 0.1 * x[1];
         xp[1] = x[1];
-        xp[2] = x[2];
+        // xp[2] = x[2];
         xp
     }
 
@@ -477,23 +478,27 @@ pub mod rtheta {
             d,
             d,
             matrix![
-                1., 0.1, 0.;
-                0., 0.9, 0.;
-                0., 0., 1.
+                0.9, 0.1;
+                0., 1.0
             ],
+            // matrix![
+            //     1., 0.1, 0.;
+            //     0., 0.9, 0.;
+            //     0., 0., 1.
+            // ],
         );
         let additive_noise = CoupledNoise {
             q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
             G: new_copy(
                 d,
                 Const::<2>,
-                Matrix3x2::new(
+                Matrix2::new(
                     1.0,
                     XY_NOISE_COUPLING,
                     XY_NOISE_COUPLING,
                     1.0,
-                    G_COUPLING,
-                    G_COUPLING,
+                    // G_COUPLING,
+                    // G_COUPLING,
                 ),
             ),
         };
@@ -511,23 +516,24 @@ pub mod rtheta {
         const TRUTH: Vector2<f64> = Vector2::new(1., 0.1);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
-        const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
+        // const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
         let init_state: KalmanState<f64, D> = KalmanState {
             // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
-            x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
+            x: new_copy(d, Const::<1>, Vector2::new(1., -0.05)),
+            // x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
             X: new_copy(
                 d,
                 d,
-                Matrix3::new(
+                Matrix2::new(
                     INIT_X_NOISE.powi(2),
                     INIT_XY_CORRELATION,
-                    0.,
+                    // 0.,
                     INIT_XY_CORRELATION,
                     INIT_Y_NOISE.powi(2),
-                    INIT_Y2_CORRELATION,
-                    0.,
-                    INIT_Y2_CORRELATION,
-                    INIT_2_NOISE.powi(2),
+                    // INIT_Y2_CORRELATION,
+                    // 0.,
+                    // INIT_Y2_CORRELATION,
+                    // INIT_2_NOISE.powi(2),
                 ),
             ),
         };
@@ -538,7 +544,7 @@ pub mod rtheta {
         println!("init={:.6}{:.6}", xx.x, xx.X);
         est.trace_state();
 
-        for _c in 0..2 {
+        for _c in 0..4 {
             let predict_x = est.state().unwrap();
             let predict_xp = f(&predict_x);
             est.predict_fn(&predict_xp, f, &F, &additive_noise);
@@ -554,13 +560,5 @@ pub mod rtheta {
             println!("obs={:.6}{:.6}", oo.x, oo.X);
             est.trace_state();
         }
-
-        let est_state = Estimator::state(est).unwrap();
-        let z = h(&TRUTH);
-        let H = H(&est_state);
-        est.observe_any(&z, h, h_normalize, &H, &co_obs_noise).unwrap();
-
-        let xx = est.kalman_state().unwrap();
-        println!("final={:.6}{:.6}", xx.x, xx.X);
     }
 }

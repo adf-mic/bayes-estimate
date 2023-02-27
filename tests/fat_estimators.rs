@@ -114,7 +114,8 @@ where
     ) -> Result<(), &str> {
         let mut hx = h(&self.x);
         h_normalize(&mut hx, &z);
-        ExtendedLinearObserver::observe_innovation(self, &(z - hx), H, noise)
+        let s = z - &hx;
+        ExtendedLinearObserver::observe_innovation(self, &s, H, noise)
     }
 }
 
@@ -325,7 +326,8 @@ where
                        Matrix::zeros_generic(noise.Q.shape_generic().0, noise.Q.shape_generic().1));
             let mut hx = h(&self.state().unwrap());
             h_normalize(&mut hx, &z);
-            let s = z - hx;
+            let s = z - &hx;
+            println!("__{:.6}{:.6}{:.6}", s, z, hx);
             let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> {
                 q: noise.Q.diagonal(),
             };
