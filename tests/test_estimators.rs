@@ -372,14 +372,14 @@ pub mod rtheta {
     use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2};
     use nalgebra::{matrix, Matrix2, Matrix3, Matrix3x2, OMatrix, OVector, Vector2, Vector3};
 
-    use bayes_estimate::models::{Estimator, KalmanEstimator, KalmanState};
+    use bayes_estimate::models::{KalmanEstimator, KalmanState};
     use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
 
     use super::fat_estimators::*;
     use super::new_copy;
 
-    pub const D: Const<2> = Const::<2>;
-    pub const DYN: Dyn= Dyn(2);
+    pub const D: Const<3> = Const::<3>;
+    pub const DYN: Dyn= Dyn(3);
 
     const RANGE_NOISE: f64 = 0.1;
     const ANGLE_NOISE: f64 = 5.0 * PI / 180.;
@@ -389,14 +389,14 @@ pub mod rtheta {
     const X_NOISE: f64 = 0.05;
     const Y_NOISE: f64 = 0.09;
     const XY_NOISE_COUPLING: f64 = 0.05;
-    // const G_COUPLING: f64 = 1.0; // Coupling in addition G terms
+    const G_COUPLING: f64 = 1.0; // Coupling in addition G terms
 
     const INIT_X_NOISE: f64 = 0.07;
     const INIT_Y_NOISE: f64 = 0.10;
     const INIT_XY_NOISE_CORRELATION: f64 = 0.; //0.4;
-    // const INIT_2_NOISE: f64 = 0.09;
+    const INIT_2_NOISE: f64 = 0.09;
     // Use zero for singular X
-    // const INIT_Y2_NOISE_CORRELATION: f64 = 0.5;
+    const INIT_Y2_NOISE_CORRELATION: f64 = 0.5;
 
     // XY position of target - this is chosen so the observation angle is discontinues at -pi/+pi
     const TARGET: [f64; 2] = [-11., 0.];
@@ -409,7 +409,7 @@ pub mod rtheta {
         let mut xp = OVector::zeros_generic(x.shape_generic().0, Const::<1>);
         xp[0] = 0.9 * x[0] + 0.1 * x[1];
         xp[1] = x[1];
-        // xp[2] = x[2];
+        xp[2] = x[2];
         xp
     }
 
@@ -477,28 +477,28 @@ pub mod rtheta {
         let F = new_copy(
             d,
             d,
-            matrix![
-                0.9, 0.1;
-                0., 1.0
-            ],
             // matrix![
-            //     1., 0.1, 0.;
-            //     0., 0.9, 0.;
-            //     0., 0., 1.
+            //     0.9, 0.1;
+            //     0., 1.0
             // ],
+            matrix![
+                0.9, 0.1, 0.;
+                0., 1.0, 0.;
+                0., 0., 1.
+            ],
         );
         let additive_noise = CoupledNoise {
             q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
             G: new_copy(
                 d,
                 Const::<2>,
-                Matrix2::new(
+                Matrix3x2::new(
                     1.0,
                     XY_NOISE_COUPLING,
                     XY_NOISE_COUPLING,
                     1.0,
-                    // G_COUPLING,
-                    // G_COUPLING,
+                    G_COUPLING,
+                    G_COUPLING,
                 ),
             ),
         };
@@ -516,24 +516,24 @@ pub mod rtheta {
         const TRUTH: Vector2<f64> = Vector2::new(1., 0.1);
 
         const INIT_XY_CORRELATION: f64 = INIT_X_NOISE * INIT_Y_NOISE * INIT_XY_NOISE_CORRELATION;
-        // const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
+        const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
         let init_state: KalmanState<f64, D> = KalmanState {
             // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
-            x: new_copy(d, Const::<1>, Vector2::new(1., -0.05)),
+            x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
             // x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
             X: new_copy(
                 d,
                 d,
-                Matrix2::new(
+                Matrix3::new(
                     INIT_X_NOISE.powi(2),
                     INIT_XY_CORRELATION,
-                    // 0.,
+                    0.,
                     INIT_XY_CORRELATION,
                     INIT_Y_NOISE.powi(2),
-                    // INIT_Y2_CORRELATION,
-                    // 0.,
-                    // INIT_Y2_CORRELATION,
-                    // INIT_2_NOISE.powi(2),
+                    INIT_Y2_CORRELATION,
+                    0.,
+                    INIT_Y2_CORRELATION,
+                    INIT_2_NOISE.powi(2),
                 ),
             ),
         };
