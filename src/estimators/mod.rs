@@ -6,4 +6,5 @@ pub mod information_root;
 #[cfg(feature = "std")]
 pub mod sir;
 pub mod ud;
+#[cfg(feature = "std")]
 pub mod unscented_duplex;
