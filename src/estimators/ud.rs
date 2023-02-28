@@ -23,8 +23,8 @@ use crate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 /// The state covariance is represented as a U.d.U' factorisation, where U is upper triangular matrix (0 diagonal) and d is a diagonal vector.
 /// U and d are packed into a single UD Matrix, the lower Triangle ist not part of state representation.
 pub struct UDState<N: RealField, D: Dim>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// State vector
     pub x: OVector<N, D>,
@@ -35,8 +35,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Create a UDState for given state dimensions.
     ///
@@ -57,9 +57,9 @@ where
         x_pred: &OVector<N, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &str>
-    where
-        D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, DimSum<D, QD>, U1> + Allocator<N, D, QD> + Allocator<N, QD>,
+        where
+            D: DimAdd<QD>,
+            DefaultAllocator: Allocator<N, DimSum<D, QD>, U1> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
         let mut scratch = self.new_predict_scratch(noise.q.shape_generic().0);
         self.predict_use_scratch(&mut scratch, x_pred, fx, noise)
@@ -76,8 +76,8 @@ where
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &str>
-    where
-        DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
+        where
+            DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
     {
         let mut scratch = self.new_observe_scratch();
         UDState::observe_innovation_use_scratch(self, &mut scratch, s, hx, noise)
@@ -85,8 +85,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
@@ -94,8 +94,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Initialise the UDState with a KalmanState.
     ///
@@ -133,16 +133,16 @@ where
 ///
 /// Noise represented as a the noise covariance as a factorised UdU' matrix.
 pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
-where
-    DefaultAllocator: Allocator<N, D, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D>,
 {
     /// Noise covariance
     pub UD: OMatrix<N, D, D>,
 }
 
 impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D>,
 {
     /// Creates a CorrelatedFactorNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
@@ -157,8 +157,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Special Linear 'hx' observe for correlated factorised noise.
     ///
@@ -173,8 +173,8 @@ where
         h_normalize: fn(&mut OVector<N, ZD>, &OVector<N, ZD>),
         noise_factor: &CorrelatedFactorNoise<N, ZD>,
     ) -> Result<N, &str>
-    where
-        DefaultAllocator: Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, ZD>,
+        where
+            DefaultAllocator: Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, ZD>,
     {
         let x_size = self.x.nrows();
         let z_size = z.nrows();
@@ -218,10 +218,10 @@ where
         let mut rcondmin = N::max_value().unwrap();
         for o in 0..z_size {
             // Update UD and extract gain
-            let mut S = self.udu.zero;
             GIHx.row(o).transpose_to(&mut scratch.a);
-            let rcond = UDState::observeUD(self, &mut scratch, &mut S, noise_factor.UD[(o, o)]);
-            matrix::check_positive(rcond, "S not PD in observe")?; // -1 implies S singular
+            let rcond = UDState::observeUD(self, &mut scratch, noise_factor.UD[(o, o)])
+                .unwrap_or(self.udu.minus_one);
+            matrix::check_positive(rcond, "S not PD in observe")?;
             if rcond < rcondmin {
                 rcondmin = rcond;
             }
@@ -237,9 +237,9 @@ where
 ///
 /// Provides temporary variables for prediction calculation.
 pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
-where
-    D: DimAdd<QD>,
-    DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>>,
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>>,
 {
     pub G: OMatrix<N, D, QD>,
     pub d: OVector<N, DimSum<D, QD>>,
@@ -251,22 +251,23 @@ where
 ///
 /// Provides temporary variables for observe calculation.
 pub struct ObserveScratch<N: RealField, D: Dim>
-where
-    DefaultAllocator: Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D>,
 {
     pub w: OVector<N, D>,
     pub a: OVector<N, D>,
     pub b: OVector<N, D>,
+    pub S: N,
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     pub fn new_predict_scratch<QD: Dim>(&self, qd: QD) -> PredictScratch<N, D, QD>
-    where
-        D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>, U1>,
+        where
+            D: DimAdd<QD>,
+            DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>, U1>,
     {
         // x + qd rows
         let xqd_size = self.UD.shape_generic().1.add(qd);
@@ -284,6 +285,7 @@ where
             w: OVector::zeros_generic(x_size, Const::<1>),
             a: OVector::zeros_generic(x_size, Const::<1>),
             b: OVector::zeros_generic(x_size, Const::<1>),
+            S: self.udu.zero,
         }
     }
 
@@ -294,14 +296,15 @@ where
         fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &str>
-    where
-        D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
+        where
+            D: DimAdd<QD>,
+            DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
         self.x = x_pred.clone();
 
         // Predict UD from model
-        let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q);
+        let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q)
+            .unwrap_or(self.udu.minus_one);
         check_non_negativ(rcond, "X not PSD").map(|()| rcond)
     }
 
@@ -312,8 +315,8 @@ where
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &str>
-    where
-        DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
+        where
+            DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
     {
         let z_size = s.nrows();
 
@@ -326,9 +329,9 @@ where
                 return Err("Zv not PSD in observe");
             }
             // Update UD and extract gain
-            let mut S = self.udu.zero;
             hx.row(o).transpose_to(&mut scratch.a);
-            let rcond = UDState::observeUD(self, scratch, &mut S, noise.q[o]);
+            let rcond = UDState::observeUD(self, scratch, noise.q[o])
+                .unwrap_or(self.udu.minus_one);
             if rcond < rcondmin {
                 rcondmin = rcond;
             }
@@ -338,27 +341,26 @@ where
         Ok(rcondmin)
     }
 
-    /// MWG-S prediction from Bierman p.132
+    /// MWG-S prediction from Bierman p.132.
     ///
-    /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
+    /// Return: reciprocal condition number, Err if factorisation is negative
     fn predictGq<QD: Dim>(
         &mut self,
         scratch: &mut PredictScratch<N, D, QD>,
         Fx: &OMatrix<N, D, D>,
         G: &OMatrix<N, D, QD>,
         q: &OVector<N, QD>,
-    ) -> N
-    where
-        D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
+    ) -> Result<N, ()>
+        where
+            D: DimAdd<QD>,
+            DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
         let nx_ = self.x.shape_generic().0;
         let nx = nx_.value();
         let nq_ = q.shape_generic().0;
 
         // Augment d with q, UD with G
-        scratch
-            .d
+        scratch.d
             .rows_generic_mut(nx, q.shape_generic().0)
             .copy_from(q);
         scratch.G.copy_from(G);
@@ -368,8 +370,7 @@ where
             // nx-1..1
             let mut UD_j = self.UD.column_mut(j);
             // Prepare d as temporary
-            scratch
-                .d
+            scratch.d
                 .rows_range_mut(0..j + 1)
                 .copy_from(&UD_j.rows_range(0..j + 1));
 
@@ -413,16 +414,12 @@ where
                 let diaginv = self.udu.one / e;
 
                 for k in 0..j {
-                    e = self
-                        .UD
-                        .row(k)
+                    e = self.UD.row(k)
                         .columns_generic(0, nx_)
                         .tr_dot(&scratch.dv.rows_generic(0, nx_))
-                        + scratch
-                            .G
-                            .row(k)
-                            .columns_generic(0, nq_)
-                            .tr_dot(&scratch.dv.rows_generic(nx, nq_));
+                        + scratch.G.row(k)
+                        .columns_generic(0, nq_)
+                        .tr_dot(&scratch.dv.rows_generic(nx, nq_));
                     e *= diaginv;
                     self.UD[(j, k)] = e;
 
@@ -435,29 +432,25 @@ where
                     }
                 }
             } else if e == self.udu.zero {
-                // Possibly semi-definite, check not negative
+                // Semi-definite, check not negative
                 self.UD[(j, j)] = e;
-                // diaginv = 1 / e
+                // diaginv = 1 / e is infinite
 
                 for k in 0..j {
-                    e = self
-                        .UD
-                        .row(k)
+                    e = self.UD.row(k)
                         .columns_generic(0, nx_)
                         .tr_dot(&scratch.dv.rows_generic(0, nx_))
-                        + scratch
-                            .G
-                            .row(k)
-                            .columns_generic(0, nq_)
-                            .tr_dot(&scratch.dv.rows_generic(nx, nq_));
+                        + scratch.G.row(k)
+                        .columns_generic(0, nq_)
+                        .tr_dot(&scratch.dv.rows_generic(nx, nq_));
                     if e != self.udu.zero {
-                        return self.udu.minus_one;
+                        return Err(());
                     }
                     // UD and G are unchanged as e == 0
                 }
             } else {
                 // Negative
-                return self.udu.minus_one;
+                return Err(());
             }
         } // MWG-S loop
 
@@ -466,24 +459,22 @@ where
         self.UD.fill_lower_triangle(N::zero(), 1);
 
         // Estimate the reciprocal condition number from upper triangular part
-        UDU::UdUrcond(&self.UD)
+        return Ok(UDU::UdUrcond(&self.UD))
     }
 
-    /// Linear UD factorisation update from Bierman p.100
+    /// Linear UD factorisation update from Bierman p.100.
     ///
     /// # Input
-    ///  h observation coefficients
-    ///  r observation variance
+    ///  scratch.a observation coefficients
+    ///  R observation variance
     /// # Output
-    ///  gain  observation Kalman gain
-    ///  alpha observation innovation variance
-    /// # Variables with physical significance
-    ///  gamma becomes covariance of innovation
+    ///  scratch.w observation Kalman gain
+    ///  scratch.S observation innovation variance
     /// # Precondition
-    ///  r is PSD (not checked)
+    ///  R is PSD (not checked)
     /// # Return
-    ///  reciprocal condition number of UD, -1 if alpha singular (negative or zero)
-    fn observeUD(&mut self, scratch: &mut ObserveScratch<N, D>, alpha: &mut N, q: N) -> N {
+    ///  reciprocal condition number of UD, Err if alpha singular (negative or zero)
+    fn observeUD(&mut self, scratch: &mut ObserveScratch<N, D>, R: N) -> Result<N, ()> {
         let n = self.UD.nrows();
         // a(n) is U'a
         // b(n) is Unweighted Kalman gain
@@ -501,23 +492,23 @@ where
         scratch.b[0] = self.UD[(0, 0)] * scratch.a[0];
 
         // Update UD(0,0), d(0) modification
-        *alpha = q + scratch.b[0] * scratch.a[0];
-        if *alpha <= self.udu.zero {
-            return self.udu.minus_one;
+        scratch.S = R + scratch.b[0] * scratch.a[0];
+        if scratch.S <= self.udu.zero {
+            return Err(());
         }
-        let mut gamma = self.udu.one / *alpha;
-        self.UD[(0, 0)] *= q * gamma;
+        let mut gamma = self.udu.one / scratch.S;
+        self.UD[(0, 0)] *= R * gamma;
         // Update rest of UD and gain b
         for j in 1..n {
             let mut UD_j = self.UD.column_mut(j);
             // d modification
-            let alpha_jm1 = *alpha; // alpha at j-1
-            *alpha += scratch.b[j] * scratch.a[j];
+            let alpha_jm1 = scratch.S; // alpha at j-1
+            scratch.S += scratch.b[j] * scratch.a[j];
             let lamda = -scratch.a[j] * gamma;
-            if *alpha <= self.udu.zero {
-                return self.udu.minus_one;
+            if scratch.S <= self.udu.zero {
+                return Err(());
             }
-            gamma = self.udu.one / *alpha;
+            gamma = self.udu.one / scratch.S;
             UD_j[j] *= alpha_jm1 * gamma;
             // U modification
             for i in 0..j {
@@ -531,6 +522,6 @@ where
         scratch.w.copy_from(&(&scratch.b * gamma));
 
         // Estimate the reciprocal condition number from upper triangular part
-        UDU::UdUrcond(&self.UD)
+        return Ok(UDU::UdUrcond(&self.UD))
     }
 }

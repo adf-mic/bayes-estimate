@@ -327,7 +327,6 @@ where
             let mut hx = h(&self.state().unwrap());
             h_normalize(&mut hx, &z);
             let s = z - &hx;
-            println!("__{:.6}{:.6}{:.6}", s, z, hx);
             let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> {
                 q: noise.Q.diagonal(),
             };
