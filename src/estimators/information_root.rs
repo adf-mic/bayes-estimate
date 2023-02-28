@@ -48,7 +48,7 @@ where
 
         // Information Root state, r=R*x
         let r = &R * &state.x;
-        Ok( InformationRootState { r: r, R: R } )
+        Ok( InformationRootState { r, R } )
     }
 
     pub fn new_information(state: &InformationState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
@@ -66,7 +66,7 @@ where
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         R.solve_upper_triangular_mut(&mut RI);
         let r = RI.tr_mul(&state.i);
-        Ok( InformationRootState { r: r, R: R } )
+        Ok( InformationRootState { r, R } )
     }
 
     pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<(), &str> {

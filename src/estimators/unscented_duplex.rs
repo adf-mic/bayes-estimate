@@ -178,7 +178,7 @@ where
         }
         X /= two * x_scale;
 
-        KalmanState { x: x, X: X }
+        KalmanState { x, X }
     }
 
     /// Calculates the unscented duplex sigma points from a Kalman State.
