@@ -22,7 +22,7 @@ use rand::RngCore;
 
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir;
-use bayes_estimate::estimators::sir::SampleState;
+use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
 use bayes_estimate::models::{
@@ -427,34 +427,34 @@ where
 }
 
 /// Test SIR estimator operations defined on a FatSampleState.
-pub struct FatSampleState<N: RealField, D: Dim>
+pub struct FatSampleState<'a, N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub sample: SampleState<N, D>,
+    pub sample: SampleStateDraw<'a, N, D>,
     pub systematic_resampler: bool,
     pub kalman_roughening: bool,
 }
 
-impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleState<N, D>
+impl<'a, N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleState<'a, N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
-        self.sample.state()
+        self.sample.state.state()
     }
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatSampleState<N, D>
+impl<'a, N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatSampleState<'a, N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
-        self.sample.kalman_state()
+        self.sample.state.kalman_state()
     }
 }
 
-impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<f64, D>
+impl<'a, D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<'a, f64, D>
 where
     DefaultAllocator: Allocator<f64, D, D>
         + Allocator<f64, D>
@@ -468,11 +468,11 @@ where
     DefaultAllocator: Allocator<f64, U1, D>,
 {
     fn dim(&self) -> D {
-        return self.sample.s[0].shape_generic().0;
+        return self.sample.state.s[0].shape_generic().0;
     }
 
     fn allow_error_by(&self) -> f64 {
-        100000. / (self.sample.s.len() as f64).sqrt() // sample error scales with sqrt number samples
+        100000. / (self.sample.state.s.len() as f64).sqrt() // sample error scales with sqrt number samples
     }
 
     fn trace_state(&self) {
@@ -480,8 +480,8 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let sample_state = SampleState::sample_kalman((*state).clone(), self.sample.s.len(), self.sample.rng.as_mut()).unwrap();
-        self.sample.s = sample_state;
+        let sample_state = SampleState::from_kalman((*state).clone(), self.sample.state.s.len(), self.sample.rng).unwrap();
+        self.sample.state = sample_state;
         Ok(())
     }
 
@@ -510,7 +510,7 @@ where
         _H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        self.sample.observe(sir::gaussian_observation_likelihood(z, h, noise));
+        self.sample.state.observe(sir::gaussian_observation_likelihood(z, h, noise));
 
         let mut resampler = if self.systematic_resampler {
             |w: &mut sir::Likelihoods, rng: &mut dyn RngCore| sir::standard_resampler(w, rng)

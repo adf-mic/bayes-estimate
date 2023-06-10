@@ -14,7 +14,7 @@ use nalgebra::{Const, DefaultAllocator, Dim, OVector};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
-use bayes_estimate::estimators::sir::SampleState;
+use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::UDState;
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
 use bayes_estimate::models::{InformationState, KalmanState};
@@ -110,12 +110,12 @@ fn simple_sir() {
         // Vector2
         let samples = vec![Vector2::<f64>::zeros(); 10000];
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: false,
             kalman_roughening: false,
         });
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: true,
             kalman_roughening: false,
         });
@@ -124,12 +124,12 @@ fn simple_sir() {
         // DVector
         let samples = vec![DVector::zeros(2); 10000];
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: false,
             kalman_roughening: false,
         });
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: true,
             kalman_roughening: false,
         });
@@ -138,12 +138,12 @@ fn simple_sir() {
         // DVector with kalman_roughening
         let samples = vec![DVector::zeros(2); 10000];
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: false,
             kalman_roughening: true,
         });
         simple::test_estimator(&mut FatSampleState {
-            sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+            sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
             systematic_resampler: true,
             kalman_roughening: true,
         });
@@ -156,7 +156,7 @@ fn rtheta_sir() {
     // DVector with kalman_roughening
     let samples = vec![DVector::zeros(rtheta::D.value()); 10000];
     rtheta::test_estimator(&mut FatSampleState {
-        sample: SampleState::new_equal_likelihood(samples.clone(), Box::new(rng.clone())),
+        sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
         systematic_resampler: false,
         kalman_roughening: true,
     });

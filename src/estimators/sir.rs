@@ -45,8 +45,17 @@ where
     pub s: Samples<N, D>,
     /// and their likelihoods (bootstrap weights)
     pub w: Likelihoods,
+}
+
+/// Sample state and a PRNG to draw from.
+pub struct SampleStateDraw<'a, N: RealField, D: Dim>
+    where
+        DefaultAllocator: Allocator<N, D>,
+{
+    /// Sample State
+    pub state: SampleState<N, D>,
     /// A PRNG use to draw random samples
-    pub rng: Box<dyn RngCore>,
+    pub rng: &'a mut dyn RngCore,
 }
 
 /// State samples.
@@ -65,43 +74,25 @@ pub type Resampler =
 /// A roughening function.
 pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
 
+
 impl<N: RealField, D: Dim> SampleState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     /// Creates a [SampleState] with equal likelihood weights.
-    pub fn new_equal_likelihood(s: Samples<N, D>, rng: Box<dyn RngCore>) -> SampleState<N, D> {
+    pub fn equal_likelihood_samples(s: Samples<N, D>) -> SampleState<N, D> {
         let samples = s.len();
         SampleState {
             s,
             w: vec![1f32; samples],
-            rng,
-        }
-    }
-
-    /// Predict sample state using a state prediction function 'f'.
-    pub fn predict(&mut self, f: fn(&OVector<N, D>) -> OVector<N, D>) {
-        self.s.iter_mut().for_each(|el| el.copy_from(&f(el)));
-    }
-
-    /// Predict sample state using a sampled state prediction function 'f'.
-    /// The sampling function should predict the state and sample any noise.
-    pub fn predict_sampled(
-        &mut self,
-        f: impl Fn(&OVector<N, D>, &mut dyn RngCore) -> OVector<N, D>,
-    ) {
-        // Predict particles s using supplied prediction function
-        for si in 0..self.s.len() {
-            let ps = f(&self.s[si], &mut self.rng);
-            self.s[si].copy_from(&ps)
         }
     }
 
     /// Observe sample likehoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
-    where
-        LikelihoodFn: Fn(&OVector<N, D>) -> f32,
+        where
+            LikelihoodFn: Fn(&OVector<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in self.s.iter() {
@@ -119,6 +110,38 @@ where
             *wi *= li.next().unwrap();
         }
     }
+}
+
+impl<'a, N: RealField, D: Dim> SampleStateDraw<'a, N, D>
+where
+    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    /// Creates a [SampleStateDraw] with equal likelihood weights.
+    pub fn equal_likelihood_samples(s: Samples<N, D>) -> SampleState<N, D> {
+        let samples = s.len();
+        SampleState {
+            s,
+            w: vec![1f32; samples],
+        }
+    }
+
+    /// Predict sample state using a state prediction function 'f'.
+    pub fn predict(&mut self, f: fn(&OVector<N, D>) -> OVector<N, D>) {
+        self.state.s.iter_mut().for_each(|el| el.copy_from(&f(el)));
+    }
+
+    /// Predict sample state using a sampled state prediction function 'f'.
+    /// The sampling function should predict the state and sample any noise.
+    pub fn predict_sampled(
+        &mut self,
+        f: impl Fn(&OVector<N, D>, &mut dyn RngCore) -> OVector<N, D>,
+    ) {
+        // Predict particles s using supplied prediction function
+        for si in 0..self.state.s.len() {
+            let ps = f(&self.state.s[si], self.rng);
+            self.state.s[si].copy_from(&ps)
+        }
+    }
 
     /// Resample using likelihoods and roughen the sample state.
     /// Error returns:
@@ -132,15 +155,15 @@ where
         roughener: &mut Roughener<N, D>,
     ) -> Result<(u32, f32), &str> {
         // Resample based on likelihoods
-        let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, self.rng.as_mut())?;
+        let (resamples, unqiue_samples, lcond) = resampler(&mut self.state.w, self.rng)?;
 
         // Select live sample
-        live_samples(&mut self.s, &resamples);
+        live_samples(&mut self.state.s, &resamples);
         // Resampling results in uniform likelihoods
-        self.w.fill(1.);
+        self.state.w.fill(1.);
 
         // Roughen samples
-        roughener(&mut self.s, self.rng.as_mut());
+        roughener(&mut self.state.s, self.rng);
 
         Ok((unqiue_samples, lcond))
     }
@@ -440,18 +463,17 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> SampleState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
-    pub fn sample_kalman(state: KalmanState<N, D>, samples: usize, rng: &mut dyn RngCore) -> Result<Samples<N, D>, &'static str> {
-        let mut s = Vec::with_capacity(samples);
-
+    pub fn from_kalman(state: KalmanState<N, D>, samples: usize, rng: &mut dyn RngCore) -> Result<SampleState<N, D>, &'static str> {
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X })?;
         let sampler = normal_noise_sampler_coupled(coupled_noise.G);
 
+        let mut s = Vec::with_capacity(samples);
         for _si in 0..samples {
             let ps = sampler(rng) + &state.x;
             s.push(ps);
         }
 
-        Ok(s)
+        Ok(SampleState::equal_likelihood_samples(s))
     }
 }
 
