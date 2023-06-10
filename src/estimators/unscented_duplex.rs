@@ -145,14 +145,12 @@ for UnscentedDuplexState<N, D>
     }
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UnscentedDuplexState<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim> From<KalmanState<N, D>> for UnscentedDuplexState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
-    type Error = &'static str;
-
-    fn try_from(state: KalmanState<N, D>) -> Result<Self, Self::Error> {
-        Ok(UnscentedDuplexState::new_standard_kappa(state))
+    fn from(state: KalmanState<N, D>) -> Self {
+        UnscentedDuplexState::new_standard_kappa(state)
     }
 }
 

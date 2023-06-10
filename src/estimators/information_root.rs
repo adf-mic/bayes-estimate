@@ -34,11 +34,13 @@ where
     pub R: OMatrix<N, D, D>,
 }
 
-impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim> TryFrom<InformationState<N, D>> for InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub fn new_information(state: &InformationState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
+    type Error = &'static str;
+
+    fn try_from(state: InformationState<N, D>) -> Result<Self, Self::Error> {
         // Information Root, R'.R = I
         let R = state
             .I
@@ -53,17 +55,14 @@ where
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         R.solve_upper_triangular_mut(&mut RI);
         let r = RI.tr_mul(&state.i);
-        Ok( InformationRootState { r, R } )
+        Ok(InformationRootState { r, R })
     }
+}
 
-    pub fn init_information(&mut self, state: &InformationState<N, D>) -> Result<(), &str> {
-        let infoRootState = InformationRootState::new_information(state)?;
-        self.r = infoRootState.r;
-        self.R = infoRootState.R;
-
-        Ok(())
-    }
-
+impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
     pub fn information_state(&self) -> Result<InformationState<N, D>, &str> {
         // Information, I = R.R'
         let I = self.R.tr_mul(&self.R);
