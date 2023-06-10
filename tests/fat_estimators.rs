@@ -12,15 +12,17 @@
 
 use std::iter::StepBy;
 
-use nalgebra::iter::MatrixIter;
-use nalgebra::{allocator::Allocator, storage::Storage, DefaultAllocator};
+use nalgebra::{allocator::Allocator, DefaultAllocator, storage::Storage};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::{Matrix, Scalar};
 use nalgebra::{OMatrix, OVector, RealField};
+use nalgebra::iter::MatrixIter;
+use num_traits::FromPrimitive;
 use rand::RngCore;
 
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir;
+use bayes_estimate::estimators::sir::SampleState;
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
 use bayes_estimate::models::{
@@ -28,7 +30,6 @@ use bayes_estimate::models::{
     FunctionalPredictor, InformationState, KalmanEstimator, KalmanState,
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
-use num_traits::FromPrimitive;
 
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>:
@@ -52,6 +53,9 @@ where
     }
 
     fn trace_state(&self) {}
+
+    // Initialize with KalmanState
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str>;
 
     /// Prediction with additive noise
     fn predict_fn(
@@ -88,6 +92,12 @@ where
     // observe_innovation
     DefaultAllocator: Allocator<f64, D, ZD>,
 {
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        self.x = state.x.clone();
+        self.X = state.X.clone();
+        Ok(())
+    }
+
     fn predict_fn(
         &mut self,
         x_pred: &OVector<f64, D>,
@@ -135,6 +145,13 @@ where
 {
     fn dim(&self) -> D {
         return self.i.shape_generic().0;
+    }
+
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let info = InformationState::try_from(state.clone()).unwrap();
+        self.i = info.i;
+        self.I = info.I;
+        Ok(())
     }
 
     fn predict_fn(
@@ -218,6 +235,13 @@ where
         println!("{}", self.R);
     }
 
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let info = InformationRootState::try_from(state.clone()).unwrap();
+        self.r = info.r;
+        self.R = info.R;
+        Ok(())
+    }
+
     fn predict_fn(
         &mut self,
         x_pred: &OVector<f64, D>,
@@ -275,10 +299,6 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        self.ud.init(state)
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.ud.kalman_state()
     }
@@ -301,6 +321,12 @@ where
 {
     fn trace_state(&self) {
         println!("{}", self.ud.UD);
+    }
+
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let ud_state = UDState::try_from(state.clone()).unwrap();
+        self.ud = ud_state;
+        Ok(())
     }
 
     fn predict_fn(
@@ -367,6 +393,12 @@ where
         println!("{:}", self.kalman.X);
     }
 
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let duplex_state = UnscentedDuplexState::try_from(state.clone()).unwrap();
+        self.kalman = duplex_state.kalman;
+        Ok(())
+    }
+
     fn predict_fn(
         &mut self,
         _x_pred: &OVector<f64, D>,
@@ -399,7 +431,7 @@ pub struct FatSampleState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub sample: sir::SampleState<N, D>,
+    pub sample: SampleState<N, D>,
     pub systematic_resampler: bool,
     pub kalman_roughening: bool,
 }
@@ -417,10 +449,6 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatS
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        self.sample.init(state)
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.sample.kalman_state()
     }
@@ -449,6 +477,12 @@ where
 
     fn trace_state(&self) {
         // println!("{:?}\n{:?}", self.w, self.s);
+    }
+
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let sample_state = SampleState::sample_kalman((*state).clone(), self.sample.s.len(), self.sample.rng.as_mut()).unwrap();
+        self.sample.s = sample_state;
+        Ok(())
     }
 
     fn predict_fn(

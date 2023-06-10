@@ -93,25 +93,31 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     }
 }
 
+impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    type Error = &'static str;
+
+    /// Construct the UDState with a KalmanState.
+    ///
+    /// The covariance matrix X is factorised into a U.d.U' as a UD matrix.
+    fn try_from(state: KalmanState<N, D>) -> Result<Self, Self::Error> {
+        let udu = UDU::new();
+        // Factorise X into UD
+        let rows = state.x.nrows();
+        let mut UD = state.X.clone();
+        let rcond = udu.UdUfactor(&mut UD, rows);
+        check_non_negativ(rcond, "X not PSD")?;
+
+        Ok(UDState { x: state.x, UD: state.X, udu })
+    }
+}
+
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     where
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    /// Initialise the UDState with a KalmanState.
-    ///
-    /// The covariance matrix X is factorised into a U.d.U' as a UD matrix.
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        self.x = state.x.clone();
-
-        // Factorise X into UD
-        let rows = self.UD.nrows();
-        self.UD.copy_from(&state.X);
-        let rcond = self.udu.UdUfactor(&mut self.UD, rows);
-        check_non_negativ(rcond, "X not PSD")?;
-
-        Ok(())
-    }
-
     /// Derive the KalmanState from the UDState.
     ///
     /// The covariance matrix X is recomposed from U.d.U' in the UD matrix.

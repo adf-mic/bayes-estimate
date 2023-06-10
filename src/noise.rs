@@ -55,8 +55,7 @@ where
     where
         DefaultAllocator: Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD>,
     {
-        let mut Q =
-            OMatrix::zeros_generic(coupled.G.shape_generic().0, coupled.G.shape_generic().0);
+        let mut Q = OMatrix::zeros_generic(coupled.G.shape_generic().0, coupled.G.shape_generic().0);
         matrix::quadform_tr(&mut Q, N::one(), &coupled.G, &coupled.q, N::one());
         CorrelatedNoise { Q }
     }
@@ -79,6 +78,16 @@ impl<N: Copy + RealField, D: Dim> CoupledNoise<N, D, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
+    /// Creates a CoupledNoise from an UncorrelatedNoise.
+    /// The resulting 'G' is an identity matrix.
+    pub fn from_uncorrelated(uncorrelated: UncorrelatedNoise<N, D>) -> Self {
+        let nrows = uncorrelated.q.shape_generic().0;
+        CoupledNoise {
+            q: uncorrelated.q,
+            G: OMatrix::identity_generic(nrows, nrows),
+        }
+    }
+
     /// Creates a CoupledNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
     /// The resulting 'q' is always a vector of 1s.

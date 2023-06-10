@@ -436,23 +436,29 @@ pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
     }
 }
 
+impl<N: Copy + FromPrimitive + RealField, D: Dim> SampleState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
+{
+    pub fn sample_kalman(state: KalmanState<N, D>, samples: usize, rng: &mut dyn RngCore) -> Result<Samples<N, D>, &'static str> {
+        let mut s = Vec::with_capacity(samples);
+
+        let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X })?;
+        let sampler = normal_noise_sampler_coupled(coupled_noise.G);
+
+        for _si in 0..samples {
+            let ps = sampler(rng) + &state.x;
+            s.push(ps);
+        }
+
+        Ok(s)
+    }
+}
+
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        for s in self.s.iter_mut() {
-            s.copy_from(&state.x);
-        }
-        let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X.clone() })?;
-        let sampler = normal_noise_sampler_coupled(coupled_noise.G);
-        self.predict_sampled(
-            move |x: &OVector<N, D>, rng: &mut dyn RngCore| -> OVector<N, D> { x + sampler(rng) },
-        );
-
-        Ok(())
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let x = self.state()?;
         // Covariance of distribution: covariance of particles

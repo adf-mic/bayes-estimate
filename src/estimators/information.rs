@@ -21,19 +21,6 @@ use crate::models::{
 };
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
-impl<N: RealField, D: Dim> InformationState<N, D>
-where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
-{
-    pub fn new(state: &KalmanState<N, D>) -> Result<InformationState<N, D>, &'static str> {
-        // Information
-        let I = state.X.clone().cholesky().ok_or("X not PD")?.inverse();
-        // Information state
-        let i = &I * &state.x;
-        Ok(InformationState { i: i, I: I })
-    }
-}
-
 impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
@@ -43,18 +30,25 @@ where
     }
 }
 
+impl<N: RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    type Error = &'static str;
+
+    fn try_from(state: KalmanState<N, D>) -> Result<Self, Self::Error> {
+        // Information
+        let I = state.X.clone().cholesky().ok_or("X not PD")?.inverse();
+        // Information state
+        let i = &I * &state.x;
+        Ok(InformationState { i: i, I: I })
+    }
+}
+
 impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        let infoState = InformationState::new(state)?;
-        self.i = infoState.i;
-        self.I = infoState.I;
-
-        Ok(())
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         // Covariance
         let X = self.I.clone().cholesky().ok_or("Y not PD")?.inverse();
@@ -76,21 +70,16 @@ where
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &str> {
         // Covariance
-        let mut X = self
-            .I
-            .clone()
-            .cholesky()
-            .ok_or("I not PD in predict")?
-            .inverse();
+        let mut X = self.I.clone().cholesky().ok_or("I not PD in predict")?.inverse();
 
         // Predict information matrix, and state covariance
         X.quadform_tr(N::one(), &fx, &X.clone(), N::zero());
         X += &noise.Q;
 
-        self.init(&KalmanState {
-            x: x_pred.clone_owned(),
-            X,
-        })?;
+        // Information
+        self.I = X.cholesky().ok_or("X not PD")?.inverse();
+        // Information state
+        self.i = &self.I * x_pred;
 
         return Ok(());
     }

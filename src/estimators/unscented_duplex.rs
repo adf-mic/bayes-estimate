@@ -27,6 +27,17 @@ where
     pub kappa: N,
 }
 
+impl<N: RealField, D: Dim> UnscentedDuplexState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    // Construct with KalmanState and standard optimal 'kappa' value.
+    pub fn new_standard_kappa(state: KalmanState<N, D>) -> UnscentedDuplexState<N, D> {
+        let kappa = N::from_usize(3 - state.x.nrows()).unwrap();
+        UnscentedDuplexState { kalman: state, kappa }
+    }
+}
+
 impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
     for UnscentedDuplexState<N, D>
 where
@@ -134,16 +145,22 @@ for UnscentedDuplexState<N, D>
     }
 }
 
+impl<N: Copy + FromPrimitive + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UnscentedDuplexState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+{
+    type Error = &'static str;
+
+    fn try_from(state: KalmanState<N, D>) -> Result<Self, Self::Error> {
+        Ok(UnscentedDuplexState::new_standard_kappa(state))
+    }
+}
+
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
     for UnscentedDuplexState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        self.kalman = state.clone();
-        Ok(())
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.kalman.clone())
     }

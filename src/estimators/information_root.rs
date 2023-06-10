@@ -38,19 +38,6 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    pub fn new(state: &KalmanState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
-        // Information Root, inv(R).inv(R)' = X
-        let udu = UDU::new();
-        let mut R = state.X.clone();
-        let rcond = udu.UCfactor_n(&mut R, state.X.nrows());
-        check_positive(rcond, "X not PD")?;
-        udu.UTinverse(&mut R).unwrap(); // check_positive should prevent singular
-
-        // Information Root state, r=R*x
-        let r = &R * &state.x;
-        Ok( InformationRootState { r, R } )
-    }
-
     pub fn new_information(state: &InformationState<N, D>) -> Result<InformationRootState<N, D>, &'static str> {
         // Information Root, R'.R = I
         let R = state
@@ -97,18 +84,30 @@ where
     }
 }
 
+impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRootState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    type Error = &'static str;
+
+    fn try_from(state: KalmanState<N, D>) -> Result<Self, Self::Error> {
+        // Information Root, inv(R).inv(R)' = X
+        let udu = UDU::new();
+        let mut R = state.X.clone();
+        let rcond = udu.UCfactor_n(&mut R, state.X.nrows());
+        check_positive(rcond, "X not PD")?;
+        udu.UTinverse(&mut R).unwrap(); // check_positive should prevent singular
+
+        // Information Root state, r=R*x
+        let r = &R * &state.x;
+        Ok( InformationRootState { r, R } )
+    }
+}
+
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        let infoRootState = InformationRootState::new(state)?;
-        self.r = infoRootState.r;
-        self.R = infoRootState.R;
-
-        Ok(())
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let shape = self.R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);

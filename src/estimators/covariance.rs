@@ -9,6 +9,7 @@
 //! [`KalmanState`]: ../models/struct.KalmanState.html
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use num_traits::FromPrimitive;
 
 use crate::linalg::rcond;
 use crate::matrix::check_non_negativ;
@@ -26,19 +27,22 @@ where
     }
 }
 
+impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
+    where
+        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+{
+    pub fn try_from(state: KalmanState<N, D>) -> Result<Self, &'static str> {
+        let rcond = rcond::rcond_symetric(&state.X);
+        check_non_negativ(rcond, "X not PSD")?;
+
+        Ok(state)
+    }
+}
+
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
-    fn init(&mut self, state: &KalmanState<N, D>) -> Result<(), &str> {
-        self.x = state.x.clone();
-        self.X = state.X.clone();
-        let rcond = rcond::rcond_symetric(&self.X);
-        check_non_negativ(rcond, "X not PSD")?;
-
-        Ok(())
-    }
-
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.clone())
     }
