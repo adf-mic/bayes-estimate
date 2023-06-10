@@ -69,7 +69,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     ///
     /// Uncorrelated observations are applied sequentially in the order they appear in z.
     ///
-    //// Return: Minimum rcond of all sequential observe
+    //// Return: Minimum 'rcond' of all sequential observe
     pub fn observe_innovation<ZD: Dim>(
         &mut self,
         s: &OVector<N, ZD>,
@@ -165,7 +165,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     /// Observation predictions are made with the linear 'hx'. This allows the observation noise
     /// to be decorrelated. Observations can then be applied for each element in the order they appear in z.
     ///
-    /// Return: Minimum rcond of all sequential observations
+    /// Return: Minimum 'rcond' of all sequential observations
     pub fn observe_linear_correlated<ZD: Dim>(
         &mut self,
         z: &OVector<N, ZD>,
@@ -343,7 +343,8 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 
     /// MWG-S prediction from Bierman p.132.
     ///
-    /// Return: reciprocal condition number, Err if factorisation is negative
+    /// # Return
+    /// reciprocal condition number, Err if factorisation is negative
     fn predictGq<QD: Dim>(
         &mut self,
         scratch: &mut PredictScratch<N, D, QD>,

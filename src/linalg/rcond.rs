@@ -1,4 +1,4 @@
-//! Numerical comparison of reciprocal condition numbers.
+//! Numerical comparison of reciprocal condition numbers 'rcond'.
 //!
 //! Required for all linear algebra in models and filters.
 
@@ -40,7 +40,7 @@ fn rcond_min_max<N: RealField>(mind: N, maxd: N) -> N {
         // matrix is negative
         mind // mind < 0 but does not represent a rcond
     } else {
-        // ISSUE mind may still be -0, this is progated into rcond
+        // ISSUE mind may still be -0, this is propagated into rcond
         assert!(mind <= maxd); // check sanity
 
         let rcond = mind / maxd; // rcond from min/max norm

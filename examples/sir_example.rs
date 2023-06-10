@@ -22,7 +22,7 @@ fn main() {
     for _i in 0..10000 {
         samples.push(Vector2::new(rng.sample(range1000), rng.sample(range1000)))
     }
-    // Assume any position in the box is initialy equally likely
+    // Assume any position in the box is initially equally likely
     let mut estimate = SampleState::new_equal_likelihood(samples, Box::new(rng));
 
     // We make an observation that we appear to be in a circle 50 wide, positioned at 100,100
@@ -37,8 +37,7 @@ fn main() {
     estimate.observe(circle_at_100);
 
     // Update our position estimate, for this we need a resampler and a roughener
-    let mut roughener =
-        |s: &mut sir::Samples<N, U2>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);
+    let mut roughener = |s: &mut sir::Samples<N, U2>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);
     estimate
         .update_resample(&mut sir::standard_resampler, &mut roughener)
         .unwrap();

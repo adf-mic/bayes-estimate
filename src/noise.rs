@@ -2,7 +2,7 @@
 
 //! Bayesian estimation noise models.
 //!
-//! Linear Noise models are represented as structs.
+//! Linear noise models are represented as structs.
 
 use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 

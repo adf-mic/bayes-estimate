@@ -6,11 +6,13 @@
 //! U is unit upper triangular
 //! d is diagonal
 //!
-//! Storage:
+//! # Matrix condition
+//! The reciprocal condition number 'rcond' is is easily computed from the 'd' factors as a measure of the conditioning
+//! of the matrix.
+//! # Storage
 //! UD format of UdU' factor
 //! strict_upper_triangle(UD) = strict_upper_triangle(U), diagonal(UD) = d, strict_lower_triangle(UD) ignored or zeroed
-//!
-//! Reference
+//! # Reference
 //! G+A: "Kalman filtering Theory and Practice" Mohinder S. Grewal, Angus P. Andrews QA402.3.G695 1995
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
@@ -34,7 +36,7 @@ impl<N: Copy + RealField> UDU<N> {
 
     /// Estimate the reciprocal condition number for inversion of the original PSD * matrix for which UD is the factor UdU' or LdL'.
     ///
-    ///  Additional columns are ignored. The rcond of the original matrix is simply the rcond of its d factor
+    ///  Additional columns are ignored. The 'rcond' of the original matrix is simply the 'rcond' of its d factor
     ///  Using the d factor is fast and simple, and avoids computing any squares.
     pub fn UdUrcond<R: Dim, C: Dim>(UD: &OMatrix<N, R, C>) -> N
     where
@@ -45,14 +47,14 @@ impl<N: Copy + RealField> UDU<N> {
 
     /// Estimate the reciprocal condition number for inversion of the original PSD matrix for which U is the factor UU'
     ///
-    /// The rcond of the original matrix is simply the square of the rcond of diagonal(UC).
+    /// The rcond of the original matrix is simply the square of the 'rcond' of diagonal(UC).
     pub fn UCrcond<R: Dim, C: Dim>(&self, UC: &OMatrix<N, R, C>) -> N
     where
         DefaultAllocator: Allocator<N, R, C>,
     {
         assert_eq!(UC.nrows(), UC.nrows());
         let rcond = rcond::rcond_symetric(&UC);
-        // Square to get rcond of original matrix, take care to propogate rcond's sign!
+        // Square to get rcond of original matrix, take care to propagate rcond's sign!
         if rcond < self.zero {
             -(rcond * rcond)
         } else {

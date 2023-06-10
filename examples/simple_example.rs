@@ -20,7 +20,7 @@ fn main() {
 
     // Setup the initial state and covariance
     let mut estimate = KalmanState {
-        x: Vector1::new(10.), // initialy at 10
+        x: Vector1::new(10.), // initially at 10
         X: Matrix1::new(0.),  // with no uncertainty
     };
     println!("Initial x{:.1} X{:.2}", estimate.x, estimate.X);

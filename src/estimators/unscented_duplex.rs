@@ -1,6 +1,6 @@
 #![allow(non_snake_case)]
 
-//! Julier-Uhlmann duplex 'uscented' state estimation.
+//! Julier-Uhlmann duplex 'unscented' state estimation.
 //!
 //! A discrete Bayesian estimator that uses the [`KalmanState`] linear representation of the system.
 //!
@@ -38,7 +38,7 @@ where
         f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &str> {
-        // Create Unscented distribution
+        // Create unscented distribution
         let x_kappa = N::from_usize(self.kalman.x.nrows()).unwrap() + self.kappa;
         let (mut UU, _rcond) = self.kalman.to_unscented_duplex(x_kappa)?;
 

@@ -104,7 +104,7 @@ where
     fn predict(
         &mut self,
         x_pred: &OVector<N, D>,
-        Fx: &OMatrix<N, D, D>, // State tramsition matrix
+        Fx: &OMatrix<N, D, D>, // State transition matrix
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &str>;
 }

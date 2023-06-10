@@ -22,7 +22,7 @@ use crate::noise::{CorrelatedNoise, CoupledNoise};
 ///
 /// Linear representation as a information root state vector and the information root (upper triangular) matrix.
 /// For a given [KalmanState] the information root state inverse(R).inverse(R)' == X, r == R.x
-/// For a given [InformationState] the information root state R'.R == I, r == invserse(R).i
+/// For a given [InformationState] the information root state R'.R == I, r == inverse(R).i
 #[derive(PartialEq, Clone)]
 pub struct InformationRootState<N: RealField, D: Dim>
 where
@@ -200,7 +200,7 @@ where
         DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
             + Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     {
-        // Require Root of correlated predict noise (may be semidefinite)
+        // Require Root of correlated predict noise (may be semi-definite)
         let mut Gqr = noise.G.clone();
 
         for qi in 0..noise.q.nrows() {
@@ -261,9 +261,10 @@ where
             return Err("observation and model size inconsistent");
         }
 
-        // Form Augmented matrix for factorisation
+        // Form augmented matrix for factorisation
         let xd = self.r.shape_generic().0;
-        let mut A = OMatrix::identity_generic(xd.add(z.shape_generic().0), xd.add(Const::<1>)); // Prefill with identity for top left and zero's in off diagonals
+        // Prefill with identity for top left and zero's in off diagonals
+        let mut A = OMatrix::identity_generic(xd.add(z.shape_generic().0), xd.add(Const::<1>));
         A.generic_view_mut((0, 0), (x_size, x_size))
             .copy_from(&self.R);
         A.generic_view_mut((0, x_size.value()), (x_size, Const::<1>))

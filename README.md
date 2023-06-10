@@ -12,13 +12,13 @@ Bayes+Estimate is an open source library for Rust. The library implements a wide
 
 The following linear estimator are implemented for linear or linearised models:
 * **covariance** the classic extended Kalman filter.
-* **information** representing the inverse form of state allows the additive propperties of information to be used.
+* **information** representing the inverse form of state allows the additive properties of information to be used.
 * **information_root** square root factorised form of information for better numerics.
 * **ud** UdU' factorised form of covariance for better numerics.
-* **unscented** used 'unscented' transform to better deal with non linear models.
+* **unscented** used 'unscented' transform to better deal with non-linear models.
 
-A Sampling Importance Resampleing estimator is implemeted for use where linearised models are not appropriate:
-* **sir** a Sampling Importance Resampleing (or weighted bootstrap) estimator.
+A Sampling Importance Resampling estimator is implemented for use where linearised models are not appropriate:
+* **sir** a Sampling Importance Resampling (or weighted bootstrap) estimator.
 
 State and noise models have been logically seperated and are defined by their structures.
 Prediction and observation are represented by traits that define the estimation operations for different models.
