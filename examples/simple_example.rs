@@ -8,16 +8,6 @@ use bayes_estimate::models::{ExtendedLinearObserver, ExtendedLinearPredictor, Ka
 use bayes_estimate::noise::CorrelatedNoise;
 
 fn main() {
-    // Construct simple linear prediction and observation models
-    let my_predict_model = Matrix1::new(1.);
-    let my_predict_noise = CorrelatedNoise {
-        Q: Matrix1::new(1.),
-    };
-    let my_observe_model = Matrix1::new(1.);
-    let my_observe_noise = CorrelatedNoise {
-        Q: Matrix1::new(1.),
-    };
-
     // Setup the initial state and covariance
     let mut estimate = KalmanState {
         x: Vector1::new(10.), // initially at 10
@@ -25,7 +15,11 @@ fn main() {
     };
     println!("Initial x{:.1} X{:.2}", estimate.x, estimate.X);
 
-    // Make a state prediction
+    // Make a state prediction with simple linear model and additive noise
+    let my_predict_model = Matrix1::new(1.);
+    let my_predict_noise = CorrelatedNoise {
+        Q: Matrix1::new(1.),
+    };
     let predicted_x = my_predict_model * estimate.x;
     estimate
         .predict(&my_predict_model, &predicted_x, &my_predict_noise)
@@ -34,6 +28,12 @@ fn main() {
 
     // Make an observation that we appear to be at 11
     let z = Vector1::new(11.);
+
+    // Observation models and observation noise
+    let my_observe_model = Matrix1::new(1.);
+    let my_observe_noise = CorrelatedNoise {
+        Q: Matrix1::new(2.),
+    };
     let innovation = z - &my_observe_model * &estimate.x;
     estimate
         .observe_innovation(&innovation, &my_observe_model, &my_observe_noise)
