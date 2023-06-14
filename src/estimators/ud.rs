@@ -326,7 +326,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     {
         let z_size = s.nrows();
 
-        // Apply observations sequentially as they are decorrelated
+        // Apply observations sequentially as they are uncorrelated
         let mut rcondmin = N::max_value().unwrap();
 
         for o in 0..z_size {

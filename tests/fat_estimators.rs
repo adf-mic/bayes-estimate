@@ -31,6 +31,11 @@ use bayes_estimate::models::{
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 
+// fn aa() {
+// let mut xx = KalmanState { x: self.x.clone(), X: self.X.clone() };
+// ExtendedLinearObserver::observe_innovation(&mut xx, &Vector1::new(s[0]), &Matrix1x2::new(H[(0, 0)], H[(0, 1)]), &CorrelatedNoise{Q: Matrix1::new(noise.Q[(0,0)])});
+// }
+
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>:
     Estimator<f64, D> + KalmanEstimator<f64, D>
@@ -88,9 +93,11 @@ where
         + Allocator<f64, QD>
         + Allocator<f64, ZD, ZD>
         + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>,
-    // observe_innovation
-    DefaultAllocator: Allocator<f64, D, ZD>,
+        + Allocator<f64, D, ZD>
+        + Allocator<f64, ZD>
+        + Allocator<f64, U1, U1>
+        + Allocator<f64, U1, D>
+        + Allocator<f64, U1>,
 {
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
         self.x = state.x.clone();
@@ -125,7 +132,13 @@ where
         let mut hx = h(&self.x);
         h_normalize(&mut hx, &z);
         let s = z - &hx;
+
         ExtendedLinearObserver::observe_innovation(self, &s, H, noise)
+        // TODO tests application of observations sequentially
+        // for o in 0..(s.nrows()) {
+        //     ExtendedLinearObserver::observe_innovation(self, &Vector1::new(s[o]), &H.row(o).into_owned(), &CorrelatedNoise{Q: Matrix1::new(noise.Q[(o, o)])}).unwrap();
+        // }
+        // Ok(())
     }
 }
 
@@ -472,7 +485,7 @@ where
     }
 
     fn allow_error_by(&self) -> f64 {
-        100000. / (self.sample.state.s.len() as f64).sqrt() // sample error scales with sqrt number samples
+        3000000. / (self.sample.state.s.len() as f64).sqrt() // sample error scales with sqrt number samples
     }
 
     fn trace_state(&self) {

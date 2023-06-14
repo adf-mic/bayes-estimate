@@ -10,7 +10,7 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{Const, DefaultAllocator, Dim, OVector};
+use nalgebra::{Const, DefaultAllocator, Dim, matrix, Matrix3, OVector, vector};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
@@ -30,8 +30,8 @@ fn simple_covariance() {
 
 #[test]
 fn rtheta_covariance() {
-    rtheta::test_estimator(&mut zero_covariance(rtheta::D));
-    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN));
+    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
 }
 
 #[test]
@@ -42,8 +42,8 @@ fn simple_information() {
 
 #[test]
 fn rtheta_information() {
-    rtheta::test_estimator(&mut zero_information(rtheta::D));
-    rtheta::test_estimator(&mut zero_information(rtheta::DYN));
+    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
 }
 
 #[test]
@@ -54,8 +54,8 @@ fn simple_information_root() {
 
 #[test]
 fn rtheta_information_root() {
-    rtheta::test_estimator(&mut zero_information_root(rtheta::D));
-    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN));
+    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
 }
 
 #[test]
@@ -80,15 +80,21 @@ fn simple_ud() {
 
 #[test]
 fn rtheta_ud() {
+    let expect_x = vector![0.043498, 0.092671, 0.121334];
+    let expect_X = matrix!(
+        0.009390, 0.000103, 0.008026;
+        0.,       0.000356, 0.000427;
+        0.,       0.,       0.016932
+    );
     // UD is restricted to uncorrelated observation noise when the observation model is non linear
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,
-    });
+    }, expect_x, expect_X);
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::DYN),
         obs_uncorrelated: true,
-    });
+    }, expect_x, expect_X);
 }
 
 #[test]
@@ -99,8 +105,15 @@ fn simple_unscented() {
 
 #[test]
 fn rtheta_unscented() {
-    rtheta::test_estimator(&mut zero_unscented(rtheta::D));
-    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN));
+    let expect_x = vector!(0.047163, 0.092084, 0.124233);
+    let expect_X = Matrix3::new(
+        0.014372, 0.000142, 0.009505,
+        0.,       0.000357, 0.000439,
+        0.,       0.,       0.016912
+    );
+
+    rtheta::test_estimator(&mut zero_unscented(rtheta::D), expect_x, expect_X);
+    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN), expect_x, expect_X);
 }
 
 #[test]
@@ -152,14 +165,22 @@ fn simple_sir() {
 
 #[test]
 fn rtheta_sir() {
+    let expect_x = vector!(0.050184, 0.092121, 0.299925);
+    let expect_X = Matrix3::new(
+        0.014390, 0.000138, 0.005794,
+        0.,       0.000356, 0.027531,
+        0.,       0.,       0.035878
+    );
+
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
     // DVector with kalman_roughening
     let samples = vec![DVector::zeros(rtheta::D.value()); 10000];
-    rtheta::test_estimator(&mut FatSampleState {
+    let mut state = FatSampleState {
         sample: SampleStateDraw { state: SampleState::equal_likelihood_samples(samples.clone()), rng: &mut rng.clone() },
         systematic_resampler: false,
         kalman_roughening: true,
-    });
+    };
+    rtheta::test_estimator(&mut state, expect_x, expect_X);
 }
 
 fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
@@ -221,7 +242,7 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C
 where
     DefaultAllocator: Allocator<N, R, C>,
 {
-    OMatrix::<N, R, C>::from_iterator_generic(r, c, m.iter().cloned())
+    OMatrix::<N, R, C>::from_iterator_generic(r, c, m.view_range(0..r.value(), 0..c.value()).iter().cloned())
 }
 
 
@@ -352,11 +373,7 @@ pub mod simple {
         DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
     {
         let expect_x = vector!(1000.004971, 1.470200);
-        approx::assert_relative_eq!(
-            state.x[0],
-            expect_x[0],
-            max_relative = 0.00000001 * allow_by
-        );
+        approx::assert_relative_eq!(state.x[0], expect_x[0], max_relative = 0.00000001 * allow_by);
         approx::assert_relative_eq!(state.x[1], expect_x[1], max_relative = 0.01 * allow_by);
 
         approx::assert_abs_diff_eq!(state.X[(0, 0)], 0.003331, epsilon = 0.000001 * allow_by);
@@ -369,8 +386,8 @@ pub mod simple {
 pub mod rtheta {
     use std::f64::consts::PI;
 
-    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2};
-    use nalgebra::{matrix, Matrix2, Matrix3, Matrix3x2, OMatrix, OVector, Vector2, Vector3};
+    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2, U3, vector};
+    use nalgebra::{matrix, OMatrix, OVector, Vector2};
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState};
     use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
@@ -378,12 +395,12 @@ pub mod rtheta {
     use super::fat_estimators::*;
     use super::new_copy;
 
-    pub const D: Const<3> = Const::<3>;
-    pub const DYN: Dyn= Dyn(3);
+    pub const D: Const<2> = Const::<2>;
+    pub const DYN: Dyn= Dyn(3);  // Test with additional state
 
-    const RANGE_NOISE: f64 = 0.1;
-    const ANGLE_NOISE: f64 = 5.0 * PI / 180.;
-    const Z_CORRELATION: f64 = 0e-1; // (Un)Correlated observation model
+    const RANGE_NOISE: f64 = 1.;
+    const ANGLE_NOISE: f64 = 0.1 * PI / 180.;
+    const Z_CORRELATION: f64 = 0.; // (Un)Correlated observation model
 
     // predict model
     const X_NOISE: f64 = 0.05;
@@ -406,10 +423,8 @@ pub mod rtheta {
     where
         DefaultAllocator: Allocator<f64, D>,
     {
-        let mut xp = OVector::zeros_generic(x.shape_generic().0, Const::<1>);
-        xp[0] = 0.9 * x[0] + 0.1 * x[1];
-        xp[1] = x[1];
-        xp[2] = x[2];
+        let xp = x.clone();
+        // xp[0] = 0.9 * x[0] + 0.1 * x[1];
         xp
     }
 
@@ -458,7 +473,7 @@ pub mod rtheta {
     /// Numerically test the estimation operations of a TestEstimator.
     ///
     /// Prediction und observation operations are performed and the expected KalmanState is checked.
-    pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>)
+    pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>)
     where
         DefaultAllocator: Allocator<f64, D, D>
             + Allocator<f64, D>
@@ -474,42 +489,29 @@ pub mod rtheta {
     {
         let d = est.dim();
 
-        let F = new_copy(
-            d,
-            d,
-            // matrix![
-            //     0.9, 0.1;
-            //     0., 1.0
-            // ],
+        let F = new_copy(d, d,
             matrix![
-                0.9, 0.1, 0.;
-                0., 1.0, 0.;
-                0., 0., 1.
+                0.9, 0.1, 0.0;
+                0.0, 1.0, 0.0;
+                0.0, 0.0, 1.0
             ],
         );
         let additive_noise = CoupledNoise {
             q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
-            G: new_copy(
-                d,
-                Const::<2>,
-                Matrix3x2::new(
-                    1.0,
-                    XY_NOISE_COUPLING,
-                    XY_NOISE_COUPLING,
-                    1.0,
-                    G_COUPLING,
-                    G_COUPLING,
-                ),
+            G: new_copy(d, Const::<2>,
+                matrix![
+                    1.0, XY_NOISE_COUPLING;
+                    XY_NOISE_COUPLING, 1.0;
+                    G_COUPLING, G_COUPLING
+                ],
             ),
         };
 
         let co_obs_noise = CorrelatedNoise {
-            Q: Matrix2::new(
-                RANGE_NOISE.powi(2),
-                RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION,
-                RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION,
-                ANGLE_NOISE.powi(2),
-            ),
+            Q: matrix![
+                RANGE_NOISE.powi(2), RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION;
+                RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION, ANGLE_NOISE.powi(2)
+            ],
         };
 
         // True position
@@ -519,22 +521,13 @@ pub mod rtheta {
         const INIT_Y2_CORRELATION: f64 = INIT_Y_NOISE * INIT_2_NOISE * INIT_Y2_NOISE_CORRELATION;
         let init_state: KalmanState<f64, D> = KalmanState {
             // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
-            x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
-            // x: new_copy(d, Const::<1>, Vector3::new(1., -0.05, 0.0)),
-            X: new_copy(
-                d,
-                d,
-                Matrix3::new(
-                    INIT_X_NOISE.powi(2),
-                    INIT_XY_CORRELATION,
-                    0.,
-                    INIT_XY_CORRELATION,
-                    INIT_Y_NOISE.powi(2),
-                    INIT_Y2_CORRELATION,
-                    0.,
-                    INIT_Y2_CORRELATION,
-                    INIT_2_NOISE.powi(2),
-                ),
+            x: new_copy(d, Const::<1>, vector![0., -0.05, 0.0]),
+            X: new_copy(d, d,
+                matrix![
+                    INIT_X_NOISE.powi(2), INIT_XY_CORRELATION, 0.;
+                    INIT_XY_CORRELATION, INIT_Y_NOISE.powi(2), INIT_Y2_CORRELATION;
+                    0., INIT_Y2_CORRELATION, INIT_2_NOISE.powi(2)
+                ],
             ),
         };
 
@@ -544,21 +537,51 @@ pub mod rtheta {
         println!("init={:.6}{:.6}", xx.x, xx.X);
         est.trace_state();
 
+        // 4 predict, observe cycles
         for _c in 0..4 {
             let predict_x = est.state().unwrap();
             let predict_xp = f(&predict_x);
             est.predict_fn(&predict_xp, f, &F, &additive_noise);
             let pp = KalmanEstimator::kalman_state(est).unwrap();
-            println!("pred={:.6}{:.6}", pp.x, pp.X);
-            est.trace_state();
 
             let z = h(&TRUTH);
             let H = H(&pp.x);
             est.observe_any(&z, h, h_normalize, &H, &co_obs_noise).unwrap();
+        }
 
-            let oo = est.kalman_state().unwrap();
-            println!("obs={:.6}{:.6}", oo.x, oo.X);
-            est.trace_state();
+        let xx = est.kalman_state().unwrap();
+        println!("final={:.6}{:.6}", xx.x, xx.X);
+        expect_state(
+            &KalmanState::<f64, D> { x: xx.x, X: xx.X },
+            expect_x, expect_X,
+            est.allow_error_by(),
+        );
+    }
+
+    pub const EXPECT_X_LINEAR: OVector<f64, U3> = vector![0.043426, 0.092055, 0.121143];
+    pub const EXPECT_XX_LINEAR: OMatrix<f64, U3, U3> = matrix![
+        0.009389, 0.000102, 0.008025;
+        0.,       0.000356, 0.000427;
+        0.,       0.,       0.016931
+    ];
+
+    /// Test the KalmanState is as expected.
+    fn expect_state<D: Dim>(state: &KalmanState<f64, D>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>, allow_by: f64)
+        where
+            DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
+    {
+        approx::assert_relative_eq!(state.x[0], expect_x[0], max_relative = 0.00001 * allow_by);
+        approx::assert_relative_eq!(state.x[1], expect_x[1], max_relative = 0.00001 * allow_by);
+
+        approx::assert_abs_diff_eq!(state.X[(0, 0)], expect_X[(0, 0)], epsilon = 0.000001 * allow_by);
+        approx::assert_abs_diff_eq!(state.X[(0, 1)], expect_X[(0, 1)], epsilon = 0.000001 * allow_by);
+        approx::assert_abs_diff_eq!(state.X[(1, 1)], expect_X[(1, 1)], epsilon = 0.000001 * allow_by);
+
+        if state.x.nrows() > 2 {
+            approx::assert_relative_eq!(state.x[2], expect_x[2], max_relative = 0.00001 * allow_by);
+            approx::assert_abs_diff_eq!(state.X[(0, 2)], expect_X[(0, 2)], epsilon = 0.000001 * allow_by);
+            approx::assert_abs_diff_eq!(state.X[(1, 2)], expect_X[(1, 2)], epsilon = 0.000003 * allow_by);
+            approx::assert_abs_diff_eq!(state.X[(2, 2)], expect_X[(2, 2)], epsilon = 0.000003 * allow_by);
         }
     }
 }

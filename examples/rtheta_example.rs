@@ -36,7 +36,7 @@ fn main() {
     // Build the linearised range,angle observation model using predicted position
     let xp = estimate_predict.x[0];
     let yp = estimate_predict.x[1];
-    let rp2: f64 = xp * xp + yp * yp;
+    let rp2: f64 = sqr(xp) + sqr(yp);
     let rp = rp2.sqrt();
     let ap = yp.atan2(xp);
     let my_observe_model = Matrix2::new(
