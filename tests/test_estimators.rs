@@ -10,7 +10,7 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{Const, DefaultAllocator, Dim, matrix, Matrix3, OVector, vector};
+use nalgebra::{Const, DefaultAllocator, Dim, Matrix3, OVector, vector};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
@@ -81,20 +81,15 @@ fn simple_ud() {
 #[test]
 fn rtheta_ud() {
     let expect_x = vector![0.043498, 0.092671, 0.121334];
-    let expect_X = matrix!(
-        0.009390, 0.000103, 0.008026;
-        0.,       0.000356, 0.000427;
-        0.,       0.,       0.016932
-    );
     // UD is restricted to uncorrelated observation noise when the observation model is non linear
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,
-    }, expect_x, expect_X);
+    }, expect_x, rtheta::EXPECT_XX_LINEAR);
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::DYN),
         obs_uncorrelated: true,
-    }, expect_x, expect_X);
+    }, expect_x, rtheta::EXPECT_XX_LINEAR);
 }
 
 #[test]
