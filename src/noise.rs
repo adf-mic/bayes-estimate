@@ -6,9 +6,7 @@
 
 use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
-use crate::cholesky::UDU;
 use crate::matrix;
-use crate::matrix::check_non_negativ;
 
 /// Additive noise.
 ///
@@ -88,20 +86,16 @@ where
         }
     }
 
-    /// Creates a CoupledNoise from an CorrelatedNoise.
+    /// Creates a CoupledNoise from the Cholesky factor of a CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
     /// The resulting 'q' is always a vector of 1s.
     pub fn from_correlated(correlated: &CorrelatedNoise<N, D>) -> Result<Self, &'static str> {
-        // Factorise the correlated noise
-        let mut uc = correlated.Q.clone();
-        let udu = UDU::new();
-        let rcond = udu.UCfactor_n(&mut uc, correlated.Q.nrows());
-        check_non_negativ(rcond, "Q not PSD")?;
-        uc.fill_lower_triangle(N::zero(), 1);
+        let d = correlated.Q.shape_generic().0;
+        let cholesky = correlated.Q.clone().cholesky().ok_or("Q not PSD")?;
 
         Ok(CoupledNoise {
-            q: OVector::repeat_generic(uc.shape_generic().0, Const::<1>, N::one()),
-            G: uc,
+            q: OVector::repeat_generic(d, Const::<1>, N::one()),
+            G: cholesky.l(),
         })
     }
 }
