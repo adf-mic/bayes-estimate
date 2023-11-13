@@ -42,13 +42,8 @@ where
 
     fn try_from(state: InformationState<N, D>) -> Result<Self, Self::Error> {
         // Information Root, R'.R = I
-        let R = state
-            .I
-            .clone()
-            .cholesky()
-            .ok_or("I not PD")?
-            .l()
-            .transpose();
+        let R = state.I.clone().cholesky().ok_or("I not PD")?
+            .l().transpose();
 
         // Information Root state, r=inv(R)'.i
         let shape = R.shape_generic();

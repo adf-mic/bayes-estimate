@@ -41,7 +41,7 @@ impl<N: RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationState<N, D>
         let I = state.X.clone().cholesky().ok_or("X not PD")?.inverse();
         // Information state
         let i = &I * &state.x;
-        Ok(InformationState { i: i, I: I })
+        Ok(InformationState { i, I })
     }
 }
 
