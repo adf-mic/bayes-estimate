@@ -7,6 +7,7 @@ use num_traits::Pow;
 use rand::{Rng, RngCore};
 
 use bayes_estimate::estimators::sir;
+use bayes_estimate::estimators::sir::SampleStateDraw;
 use bayes_estimate::models::Estimator;
 use sir::SampleState;
 
@@ -23,7 +24,7 @@ fn main() {
         samples.push(Vector2::new(rng.sample(range1000), rng.sample(range1000)))
     }
     // Assume any position in the box is initially equally likely
-    let mut estimate = SampleState::new_equal_likelihood(samples, Box::new(rng));
+    let mut estimate = SampleState::equal_likelihood_samples(samples);
 
     // We make an observation that we appear to be in a circle 50 wide, positioned at 100,100
     let circle_at_100 = |state: &Vector2<N>| {
@@ -38,15 +39,16 @@ fn main() {
 
     // Update our position estimate, for this we need a resampler and a roughener
     let mut roughener = |s: &mut sir::Samples<N, U2>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);
-    estimate
+    let mut draw = SampleStateDraw { state: estimate, rng: &mut rng };
+    draw
         .update_resample(&mut sir::standard_resampler, &mut roughener)
         .unwrap();
-    println!("{}", estimate.state().unwrap());
+    println!("{}", draw.state.state().unwrap());
 
     // Now we have moved, with some uncertainty
     let range20 = rand_distr::Uniform::new(-10., 10.);
-    estimate.predict_sampled(|s: &Vector2<N>, rng: &mut dyn RngCore| {
+    draw.predict_sampled(|s: &Vector2<N>, rng: &mut dyn RngCore| {
         s + Vector2::new(100. + rng.sample(range20), 50. + rng.sample(range20))
     });
-    println!("{}", estimate.state().unwrap());
+    println!("{}", draw.state.state().unwrap());
 }
