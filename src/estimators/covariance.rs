@@ -60,8 +60,7 @@ where
     ) -> Result<(), &str> {
         self.x = x_pred.clone();
         // X = Fx.X.FX' + Q
-        self.X
-            .quadform_tr(N::one(), &fx, &self.X.clone(), N::zero());
+        self.X.quadform_tr(N::one(), &fx, &self.X.clone(), N::zero());
         self.X += &noise.Q;
 
         Ok(())
