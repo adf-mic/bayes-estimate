@@ -4,7 +4,7 @@
 //!
 //! Linear noise models are represented as structs.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, DimMin, OMatrix, OVector, RealField};
 
 use crate::matrix;
 
@@ -59,16 +59,11 @@ where
     }
 
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
-    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self {
-        let z_size = uncorrelated.q.shape_generic().0;
-        let mut correlated = CorrelatedNoise {
-            Q: OMatrix::zeros_generic(z_size, z_size),
-        };
-        for i in 0..uncorrelated.q.nrows() {
-            correlated.Q[(i, i)] = uncorrelated.q[i];
-        }
-
-        correlated
+    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self
+    where
+        D: DimMin<D>
+    {
+        CorrelatedNoise{ Q: OMatrix::from_diagonal(&uncorrelated.q) }
     }
 }
 
@@ -97,5 +92,27 @@ where
             q: OVector::repeat_generic(d, Const::<1>, N::one()),
             G: cholesky.l(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nalgebra::Matrix2;
+
+    use super::*;
+
+    /// Simply make sure semidefinate correlated noise can be factorised
+    #[test]
+    fn correlated_zero_diagonal() {
+        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::<f32>::zeros() }).unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(1., 0., 0., 0.) }).unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 0., 0., 1.) }).unwrap();
+    }
+
+    /// Simply make sure not semidefinate correlated noise cannot be factorised
+    #[test]
+    #[should_panic(expected = "Q not PD")]
+    fn correlated_not_semidefinate() {
+        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 1., 1., 1.) }).unwrap();
     }
 }
