@@ -54,7 +54,7 @@ where
         let (mut UU, _rcond) = self.kalman.to_unscented_duplex(x_kappa)?;
 
         // Predict points of XX using supplied predict model
-        for c in 0..(UU.len()) {
+        for c in 0..UU.len() {
             UU[c] = f(&UU[c]);
         }
 

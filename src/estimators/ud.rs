@@ -110,7 +110,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
         let rcond = udu.UdUfactor(&mut UD, rows);
         check_non_negativ(rcond, "X not PSD")?;
 
-        Ok(UDState { x: state.x, UD: UD, udu })
+        Ok(UDState { x: state.x, UD, udu })
     }
 }
 
