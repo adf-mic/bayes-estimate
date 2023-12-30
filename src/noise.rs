@@ -6,7 +6,9 @@
 
 use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, DimMin, OMatrix, OVector, RealField};
 
+use crate::cholesky::UDU;
 use crate::matrix;
+use crate::matrix::check_non_negativ;
 
 /// Additive noise.
 ///
@@ -81,16 +83,20 @@ where
         }
     }
 
-    /// Creates a CoupledNoise from the Cholesky factor of a CorrelatedNoise.
+    /// Creates a CoupledNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
     /// The resulting 'q' is always a vector of 1s.
     pub fn from_correlated(correlated: &CorrelatedNoise<N, D>) -> Result<Self, &'static str> {
-        let d = correlated.Q.shape_generic().0;
-        let cholesky = correlated.Q.clone().cholesky().ok_or("Q not PSD")?;
+        // Factorise the correlated noise
+        let mut uc = correlated.Q.clone();
+        let udu = UDU::new();
+        let rcond = udu.UCfactor_n(&mut uc, correlated.Q.nrows());
+        check_non_negativ(rcond, "Q not PSD")?;
+        uc.fill_lower_triangle(N::zero(), 1);
 
         Ok(CoupledNoise {
-            q: OVector::repeat_generic(d, Const::<1>, N::one()),
-            G: cholesky.l(),
+            q: OVector::repeat_generic(uc.shape_generic().0, Const::<1>, N::one()),
+            G: uc,
         })
     }
 }
@@ -111,7 +117,7 @@ mod tests {
 
     /// Simply make sure not semidefinate correlated noise cannot be factorised
     #[test]
-    #[should_panic(expected = "Q not PD")]
+    #[should_panic(expected = "Q not PSD")]
     fn correlated_not_semidefinate() {
         CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 1., 1., 1.) }).unwrap();
     }
