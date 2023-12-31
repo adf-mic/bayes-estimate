@@ -5,6 +5,9 @@
 //! A discrete Bayesian estimator that uses a 'square root' factorisation of the Kalman state representation [`UDState`] of the system for estimation.
 //!
 //! The linear representation can also be used for non-linear system by using linearised forms of the system model.
+//!
+//! # References
+//! \[Bierman\] "Factorisation Methods for Discrete Sequential Estimation" Gerald J. Bierman ISBN 0-12-097350-2
 
 use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField, U1};
@@ -347,7 +350,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         Ok(rcondmin)
     }
 
-    /// MWG-S prediction from Bierman p.132.
+    /// MWG-S prediction from \[Bierman\] p.132.
     ///
     /// # Return
     /// reciprocal condition number, Err if factorisation is negative
@@ -469,7 +472,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         return Ok(UDU::UdUrcond(&self.UD))
     }
 
-    /// Linear UD factorisation update from Bierman p.100.
+    /// Linear UD factorisation update from \[Bierman\] p.100.
     ///
     /// # Input
     ///  scratch.a observation coefficients
