@@ -168,9 +168,9 @@ where
             + Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     {
         let mut Fx_inv = fx.clone();
-        let invertable = Fx_inv.try_inverse_mut();
-        if !invertable {
-            return Err("Fx not invertable")?;
+        let invertible = Fx_inv.try_inverse_mut();
+        if !invertible {
+            return Err("Fx not invertible")?;
         }
 
         self.predict_inv_model(x_pred, &Fx_inv, noise)
