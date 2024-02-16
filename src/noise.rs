@@ -12,7 +12,7 @@ use crate::matrix::check_non_negativ;
 
 /// Additive noise.
 ///
-/// Noise represented as a the noise variance vector.
+/// Noise represented as a noise variance vector.
 pub struct UncorrelatedNoise<N: RealField, QD: Dim>
 where
     DefaultAllocator: Allocator<N, QD>,
@@ -107,7 +107,7 @@ mod tests {
 
     use super::*;
 
-    /// Simply make sure semidefinate correlated noise can be factorised
+    /// Simply make sure semi-definite correlated noise can be factorised
     #[test]
     fn correlated_zero_diagonal() {
         CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::<f32>::zeros() }).unwrap();
@@ -115,10 +115,10 @@ mod tests {
         CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 0., 0., 1.) }).unwrap();
     }
 
-    /// Simply make sure not semidefinate correlated noise cannot be factorised
+    /// Simply make sure non semi-definite correlated noise cannot be factorised
     #[test]
     #[should_panic(expected = "Q not PSD")]
-    fn correlated_not_semidefinate() {
+    fn correlated_not_semidefinite() {
         CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 1., 1., 1.) }).unwrap();
     }
 }
