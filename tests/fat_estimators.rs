@@ -31,11 +31,6 @@ use bayes_estimate::models::{
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 
-// fn aa() {
-// let mut xx = KalmanState { x: self.x.clone(), X: self.X.clone() };
-// ExtendedLinearObserver::observe_innovation(&mut xx, &Vector1::new(s[0]), &Matrix1x2::new(H[(0, 0)], H[(0, 1)]), &CorrelatedNoise{Q: Matrix1::new(noise.Q[(0,0)])});
-// }
-
 /// Define the estimator operations to be tested.
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>:
     Estimator<f64, D> + KalmanEstimator<f64, D>
