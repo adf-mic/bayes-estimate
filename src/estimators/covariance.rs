@@ -5,8 +5,6 @@
 //! A discrete Bayesian estimator that uses the 'Kalman' linear representation [`KalmanState`] of the system for estimation.
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
-//!
-//! [`KalmanState`]: ../models/struct.KalmanState.html
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 use num_traits::FromPrimitive;

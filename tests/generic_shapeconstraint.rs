@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+//! Test some nalgebra generic shape constraints do as expected.
 use nalgebra::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
 use nalgebra::{allocator::Allocator, DefaultAllocator, U1, U2};
 use nalgebra::{Const, Dim, DimName, Dyn};
@@ -34,7 +35,6 @@ where
 pub fn try_test_dimeq() {
     test_dimeq::<U1, U1>();
     test_dimeq::<Dyn, U1>();
-    // test_dimeq::<U2, U1>();
 }
 
 fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(

@@ -27,7 +27,7 @@ fn main() {
     let mut estimate = SampleState::equal_likelihood_samples(samples);
 
     // We make an observation that we appear to be in a circle 50 wide, positioned at 100,100
-    let circle_at_100 = |state: &Vector2<N>| {
+    let in_circle = |state: &Vector2<N>| {
         let dist2: N = (state[0] - 100.).pow(2) + (state[1] - 100.).pow(2);
         if dist2.sqrt() <= 50. {
             1.
@@ -35,7 +35,7 @@ fn main() {
             0.
         }
     };
-    estimate.observe(circle_at_100);
+    estimate.observe(in_circle);
 
     // Update our position estimate, for this we need a resampler and a roughener
     let mut roughener = |s: &mut sir::Samples<N, U2>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);

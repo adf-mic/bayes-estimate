@@ -8,8 +8,6 @@
 //! about the system (such as by an observation) this can simply be added to i,I of the information state.
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
-//!
-//! [`InformationState`]: ../models/struct.InformationState.html
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 

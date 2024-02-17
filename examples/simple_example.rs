@@ -1,6 +1,6 @@
 //! Operation of a Bayesian state estimator in a simple example.
 //!
-//! A Kalman filter (estimator) with one state and constant noises.
+//! Use a Kalman filter (estimator) with one state and constant noises.
 
 use nalgebra::{Matrix1, Vector1};
 
@@ -34,6 +34,8 @@ fn main() {
     let my_observe_noise = CorrelatedNoise {
         Q: Matrix1::new(2.),
     };
+
+    // Make the position observation using the difference of what we observe to predicted observation
     let innovation = z - &my_observe_model * &estimate.x;
     estimate
         .observe_innovation(&innovation, &my_observe_model, &my_observe_noise)

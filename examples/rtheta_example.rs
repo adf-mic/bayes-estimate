@@ -1,8 +1,8 @@
 //! Operation of a Bayesian state estimator in a range, angle observation example.
 //!
-//! The the numerically stable [`UDState`] is used for estimation.
+//! The numerically stable [`UDState`] is used for estimation.
 //!
-//! The x,y cartesian position is estimated and range and angle of the position is observed from the origin.
+//! The x,y cartesian position is estimated and range and angle of the position from the origin is observed.
 
 use std::ops::Mul;
 use nalgebra::{Matrix2, Vector2};
@@ -43,15 +43,18 @@ fn main() {
          xp / rp,  yp / rp,
         -yp / rp2, xp / rp2);
 
-    // Make a range, angle observation that we appear to be at 10,0
+    // Make a range, angle observation that we appear to be at 10,0 with added uncertainty
     let z = Vector2::new(10., 0_f64.to_radians());
     let my_observe_noise = UncorrelatedNoise {
         q: Vector2::new(sqr(0.5), sqr(2_f64.to_radians())),
     };
+    // Make the position observation using the difference of what we observe to predicted observation
     let innovation = z - Vector2::new(rp, ap);
     estimate.observe_innovation(&innovation, &my_observe_model, &my_observe_noise).unwrap();
-    let estimate_estimate = estimate.kalman_state().unwrap();
-    println!("Observe x{:.1} X{:.2}", estimate_estimate.x, estimate_estimate.X);
+
+    // The estimated state and covariance
+    let estimate_state = estimate.kalman_state().unwrap();
+    println!("Observe x{:.1} X{:.2}", estimate_state.x, estimate_state.X);
 }
 
 fn sqr<T: Copy + Mul<Output = T>>(x: T) -> T {

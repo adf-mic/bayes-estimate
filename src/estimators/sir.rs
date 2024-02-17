@@ -1,29 +1,30 @@
 //!
 //! Sampling Importance Resampleing estimation.
-//! Also know as a weighted Booststrap.
 //!
-//! References
-//!  [1] "Novel approach to nonlinear-non-Gaussian Bayesian state estimation"
+//! Also known as a weighted Booststrap.
+//!
+//! # References
+//! * \[1] "Novel approach to nonlinear-non-Gaussian Bayesian state estimation"
 //!   NJ Gordon, DJ Salmond, AFM Smith IEE Proceeding-F Vol.140 No.2 April 1993
-//!  [2] Building Robust Simulation-based Filter for Evolving Data Sets"
+//! * \[2] Building Robust Simulation-based Filter for Evolving Data Sets"
 //!   J Carpenter, P Clifford, P Fearnhead Technical Report University of Oxford
 //!
 //! A variety of resampling algorithms can be used for SIR.
 //! There are implementations for two algorithms:
-//!   standard_resample: Standard resample algorithm from [1]
-//!   systematic_resample: A Simple stratified resampler from [2]
+//!   standard_resample: Standard resample algorithm from \[1]
+//!   systematic_resample: A Simple stratified re-sampler from \[2]
 //!
-//! NOTES:
-//!  SIR algorithms is sensitive to the PRNG properties.
-//!  In particular we require that the uniform random number range be [0..1) NOT [0..1].
-//!  Quantisation generated random number must not approach the sample size.  This will result in quantisation
-//!  of the resampling. For example if random identically equal to 0 becomes highly probable due to quantisation
-//!  this will result in the first sample being selectively draw whatever its likelihood.
+//! # Numerics
+//! SIR algorithms are sensitive to the PRNG properties.
+//! In particular, we require that the uniform random number range be [0..1) NOT [0..1]. This implementation uses [f32]
+//! to represent the random numbers.
 //!
-//! Numerics:
-//!   Resampling requires comparisons of normalised likelihoods. These may become insignificant if
-//!   likelihoods have a large range. Resampling becomes ill conditioned for these samples.
-
+//! Resampling requires comparisons of normalised likelihoods. This will become ill-conditioned if the likelihoods have
+//! a large range.
+//!
+//! The quantisation of the generated random number must not approach the sample size. This will result in quantisation
+//! of the resampling. For example if random identically equal to 0 becomes highly probable due to quantisation
+//! this will result in the first sample being selectively draw whatever its likelihood.
 use nalgebra::allocator::Allocator;
 use nalgebra::{Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
 use num_traits::real::Real;
@@ -54,24 +55,33 @@ pub struct SampleStateDraw<'a, N: RealField, D: Dim>
 {
     /// Sample State
     pub state: SampleState<N, D>,
-    /// A PRNG use to draw random samples
+    /// A PRNG used to draw random samples from
     pub rng: &'a mut dyn RngCore,
 }
 
 /// State samples.
 pub type Samples<N, D> = Vec<OVector<N, D>>;
 
-/// likelihoods.
+/// Likelihoods.
 pub type Likelihoods = Vec<f32>;
 
 /// Resample count.
 pub type Resamples = Vec<u32>;
 
 /// A resampling function.
+///
+/// Returning a [Result] containing:
+///   the vector of [Resample] counts,
+///   number of unique samples,
+///    smallest normalised likelihood, to determine numerical conditioning of likelihoods
+/// # Errors
+///  The [Result] returns the error message if there is an error in the resampling.
 pub type Resampler =
     dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>;
 
 /// A roughening function.
+///
+/// The samples are roughened (modified) with one or more draws from the PRNG per sample.
 pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
 
 
@@ -81,19 +91,19 @@ impl<N: RealField, D: Dim> SampleState<N, D>
 {
     /// Creates a [SampleState] with equal likelihood weights.
     pub fn equal_likelihood_samples(s: Samples<N, D>) -> SampleState<N, D> {
-        let samples = s.len();
+        let nsamples = s.len();
         SampleState {
             s,
-            w: vec![1f32; samples],
+            w: vec![1f32; nsamples],
         }
     }
 
     /// Resample using likelihoods and roughen the sample state.
     /// Error returns:
-    ///   When the resampler fails due to numeric problems with the likelihoods
+    ///   When the re-sampler fails due to numeric problems with the likelihoods
     /// Returns:
     ///  number of unique samples,
-    ///  smallest normalised likelohood, to determine numerical conditioning of likehoods
+    ///  smallest normalised likelihood, to determine numerical conditioning of likelihoods
     pub fn update_resample(
         &mut self,
         resampler: &mut Resampler,
@@ -133,7 +143,7 @@ impl<N: RealField, D: Dim> SampleState<N, D>
         }
     }
 
-    /// Observe sample likehoods using a likelihood function 'l'.
+    /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
         where
@@ -146,7 +156,7 @@ impl<N: RealField, D: Dim> SampleState<N, D>
         }
     }
 
-    /// Observe sample likehoods directly.
+    /// Observe sample likelihoods directly.
     /// The sample likelihoods are multiplied by these likelihoods.
     pub fn observe_likelihood(&mut self, l: Likelihoods) {
         assert_eq!(self.w.len(), l.len());
@@ -172,10 +182,10 @@ where
 
     /// Resample using likelihoods and roughen the sample state.
     /// Error returns:
-    ///   When the resampler fails due to numeric problems with the likelihoods
+    ///   When the re-sampler fails due to numeric problems with the likelihoods
     /// Returns:
     ///  number of unique samples,
-    ///  smallest normalised likelohood, to determine numerical conditioning of likehoods
+    ///  smallest normalised likelihood, to determine numerical conditioning of likelihoods
     pub fn update_resample(
         &mut self,
         resampler: &mut Resampler,
@@ -202,7 +212,8 @@ where
     }
 }
 
-/// Standard resampler from [1].
+/// Standard re-sampler from \[1].
+///
 /// Algorithm:
 /// A sample is chosen once for each time its cumulative likelihood intersects with a uniform random draw.
 /// Complexity is that of Vec::sort, O(n * log(n)) worst-case.
@@ -265,20 +276,22 @@ pub fn standard_resampler(
     return Ok((resamples, unique, lmin / lcum));
 }
 
-/// Systematic resample algorithm from [2].
-/// Algorithm:
-/// A particle is chosen once for each time its cumulative likelihood intersects with an equidistant grid.
-/// A uniform random draw is chosen to position the grid within the cumulative likelihoods.
+/// Systematic resample algorithm from \[2].
+///
+/// # Algorithm:
+/// * A particle is chosen once for each time its cumulative likelihood intersects with an equidistant grid.
+/// * A uniform random draw is chosen to position the grid within the cumulative likelihoods.
+///
 /// Complexity O(n)
 ///
-/// Returns:
-/// number of times each particle should be resampled,
-/// number of unqiue particles (number of non zeros in resamples),
-/// conditioning of the likelihoods (min likelihood / sum likelihoods)
+/// # Returns:
+/// * number of times each particle should be resampled,
+/// * number of unique particles (number of non zeros in resamples),
+/// * conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
-/// Side effects:
-/// 'l' becomes a normalised cumulative sum,
-/// Draws are made from 'rng' for each likelihood
+/// # Side effects:
+/// * 'l' becomes a normalised cumulative sum,
+/// * Draws are made from 'rng' for each likelihood
 pub fn systematic_resampler(
     l: &mut Likelihoods,
     rng: &mut dyn RngCore,
@@ -321,7 +334,7 @@ pub fn systematic_resampler(
     Ok((resamples, unique, lmin / lcum))
 }
 
-/// Normalised cumulative sum of likelihoods (Kahan algorithm), and find smallest likelihood.
+/// Normalised cumulative sum of likelihoods (Kahan algorithm), and find the smallest likelihood.
 fn cumaltive_likelihood(l: &mut Likelihoods) -> Result<(f32, f32), &'static str> {
     let mut lmin = <f32 as Real>::max_value();
     let mut lcum = 0.;
@@ -354,10 +367,11 @@ fn cumaltive_likelihood(l: &mut Likelihoods) -> Result<(f32, f32), &'static str>
     Ok((lmin, lcum))
 }
 
-/// Update 's' by selectively copying resamples.
-/// Uses a in-place copying algorithm:
-/// First copy the live samples (those resampled) to end of s.
-/// Replicate live sample in-place start an the begining of s.
+/// Update the sample 's' by selectively copying the 'resamples'.
+///
+/// Uses an in-place copying algorithm:
+/// * First copy the live samples (those resampled) to end of 's'.
+/// * Replicate live sample in-place starting at the beginning of 's'.
 pub fn live_samples<N: RealField, D: Dim>(s: &mut Samples<N, D>, resamples: &Resamples)
 where
     DefaultAllocator: Allocator<N, D>,
@@ -396,14 +410,14 @@ where
 
 /// Roughen sample state using min max roughening of the samples.
 ///
-/// Uses algorithm from Ref[1] which applies then the states have a singe locality but the distribution is unknown.
+/// Uses algorithm from Ref \[1] which applies when the states have a single locality but the distribution is unknown.
 /// max-min in each state dimension in the samples determines the amount of normally distributed noise added to that
 /// dimension for each sample.
 ///
-/// 'k' is scaling factor for normally distributed noise
+/// 'k' is scaling factor for the normally distributed noise
 ///
-/// Numerics:
-///  If the are very few unique samples the roughening will colapse as it is not representative of the true state distribution.
+/// # Numerics:
+///  If there are very few unique samples the roughening will collapse as it is not representative of the true state distribution.
 pub fn roughen_minmax<N: Copy + FromPrimitive + RealField, D: Dim>(
     s: &mut Samples<N, D>,
     k: f32,
@@ -444,11 +458,11 @@ pub fn roughen_minmax<N: Copy + FromPrimitive + RealField, D: Dim>(
     }
 }
 
-/// Couple noise roughening.
+/// Coupled noise roughening.
 ///
 /// The roughening is scaled by the deviation of the noise.
 ///
-/// 'k' is scaling factor for normally distributed noise
+/// 'k' is scaling factor for the normally distributed noise
 pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
     s: &mut Samples<N, D>,
     noise: &CoupledNoise<N, D, ND>,
@@ -561,7 +575,7 @@ where
     DefaultAllocator:
         Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
 {
-    // Observation Likihood for correlated Gaussian noise
+    // Observation Likelihood for correlated Gaussian noise
     let cholesky = noise.Q.clone().cholesky().unwrap();
     let zinv = cholesky.inverse();
     let zinv_diagonal = cholesky.l_dirty().iter().step_by(noise.Q.nrows() + 1);

@@ -8,7 +8,7 @@
 //! the FatEstimator trait.
 //!
 //! Implementation are provides for all the linearised estimators.
-//! The [`sir`] sampled estimator is implemented so it can be tested using linearised models.
+//! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
 use std::iter::StepBy;
 

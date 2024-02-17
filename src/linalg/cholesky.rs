@@ -36,7 +36,7 @@ impl<N: Copy + RealField> UDU<N> {
 
     /// Estimate the reciprocal condition number for inversion of the original PSD * matrix for which UD is the factor UdU' or LdL'.
     ///
-    ///  Additional columns are ignored. The 'rcond' of the original matrix is simply the 'rcond' of its d factor
+    ///  The 'rcond' of the original matrix is simply the 'rcond' of its d factor.
     ///  Using the d factor is fast and simple, and avoids computing any squares.
     pub fn UdUrcond<R: Dim, C: Dim>(UD: &OMatrix<N, R, C>) -> N
     where

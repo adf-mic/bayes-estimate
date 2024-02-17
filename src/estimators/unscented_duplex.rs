@@ -43,7 +43,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
 where
     DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
 {
-    /// Unscented state prediction with a functional prediction model and additive correlected noise.
+    /// Unscented state prediction with a functional prediction model and additive correlated noise.
     fn predict(
         &mut self,
         f: impl Fn(&OVector<N, D>) -> OVector<N, D>,
@@ -80,7 +80,7 @@ where
         + Allocator<N, ZD, ZD>
         + Allocator<N, U1, D>,
 {
-    /// Unscented state observation with a functional observation model and additive correlected noise.
+    /// Unscented state observation with a functional observation model and additive correlate noise.
     ///
     /// For discontinues functions 'h_normalise' allows the observations to be normalised about a single value.
     fn observe(

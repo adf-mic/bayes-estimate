@@ -18,9 +18,9 @@ use crate::models::{
 };
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
-/// Information State.
+/// Information Root State.
 ///
-/// Linear representation as a information root state vector and the information root (upper triangular) matrix.
+/// Linear representation as an information root state vector and the information root (upper triangular) matrix.
 /// For a given [KalmanState] the information root state inverse(R).inverse(R)' == X, r == R.x
 /// For a given [InformationState] the information root state R'.R == I, r == inverse(R).i
 #[derive(PartialEq, Clone)]

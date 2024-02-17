@@ -1,9 +1,15 @@
 //! Numerical comparison of reciprocal condition numbers 'rcond'.
 //!
+//! The closer to one the better conditioned the matrix is. A rcond = 0 implies the matrix is semi definite, < 0
+//! implies the matrix is negative.
+//!
 //! Required for all linear algebra in models and filters.
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 
+/// Determine the reciprocal condition number of a symmetric matrix.
+///
+/// The 'rcond' is simply the minimum diagonal element / maximum diagonal element. A NaN result a negative result.
 pub fn rcond_symetric<N: Copy + RealField, R: Dim, C: Dim>(sm: &OMatrix<N, R, C>) -> N
 where
     DefaultAllocator: Allocator<N, R, C>,
@@ -35,14 +41,15 @@ where
     }
 }
 
+/// Determine the 'rcond' from minimum and maximum diagonal elements.
 fn rcond_min_max<N: RealField>(mind: N, maxd: N) -> N {
     if mind < N::zero() {
         // matrix is negative
         mind // mind < 0 but does not represent a rcond
     } else {
-        // ISSUE mind may still be -0, this is propagated into rcond
         assert!(mind <= maxd); // check sanity
 
+        // NOTE mind -0 will be handled here and propagate into rcond
         let rcond = mind / maxd; // rcond from min/max norm
         if rcond != rcond {
             // NaN, singular due to (mind == maxd) == (zero or infinity)
@@ -53,3 +60,32 @@ fn rcond_min_max<N: RealField>(mind: N, maxd: N) -> N {
         }
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn test_simple_rconds() {
+        assert_eq!(rcond_min_max(1., 1.), 1.);
+        assert_eq!(rcond_min_max(1., 2.), 0.5);
+    }
+
+    #[test]
+    fn test_special_rconds() {
+        assert_eq!(rcond_min_max(-1., 55.), -1.);
+        assert_eq!(rcond_min_max(-2.,55.), -2.);
+        assert_eq!(rcond_min_max(-0.,55.), -0.);
+        assert_eq!(rcond_min_max(-0., 0.), 0.);
+        assert_eq!(rcond_min_max(-0., -0.), 0.);
+    }
+
+    #[should_panic(expected = "mind <= maxd")]
+    #[test]
+    fn test_greater_one_panics() {
+        rcond_min_max(2., 1.);
+    }
+
+}
+
+

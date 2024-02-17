@@ -19,10 +19,14 @@
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
-pub mod estimators;
-mod linalg;
-mod matrix;
+extern crate core;
+
+/// Library represents models, noise and estimators.
 pub mod models;
 pub mod noise;
+pub mod estimators;
+
+mod linalg;
+mod matrix;
 
 pub use linalg::cholesky;

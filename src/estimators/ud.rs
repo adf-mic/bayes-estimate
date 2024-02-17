@@ -7,7 +7,7 @@
 //! The linear representation can also be used for non-linear system by using linearised forms of the system model.
 //!
 //! # References
-//! \[Bierman\] "Factorisation Methods for Discrete Sequential Estimation" Gerald J. Bierman ISBN 0-12-097350-2
+//! \[Bierman] "Factorisation Methods for Discrete Sequential Estimation" Gerald J. Bierman ISBN 0-12-097350-2
 
 use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField, U1};
