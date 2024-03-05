@@ -1,4 +1,4 @@
-# Bayes+Estimate the Bayesian estimation library.
+# Bayes+Estimate the Bayesian estimation library for Rust.
 
 Bayesian estimation is a probabilistic technique for data fusion. The technique combines a concise mathematical formulation of a system with observations of that system.
 Probabilities are used to represent the state of a system, likelihood functions to represent their relationships.
@@ -20,9 +20,9 @@ The following linear estimator are implemented for linear or linearised models:
 A Sampling Importance Resampling estimator is implemented for use where linearised models are not appropriate:
 * **sir** a Sampling Importance Resampling (or weighted bootstrap) estimator.
 
-State and noise models have been logically seperated and are defined by their structures.
-Prediction and observation are represented by traits that define the estimation operations for different models.
-Estimators implement the models for their state representation and provide a numerical implementation of the operations.
+**State** and **noise** models have been logically seperated and are defined by their structures.
+**Prediction** and **observation** are represented by traits that define the estimation operations for different models.
+**Estimators** implement the models for their state representation and provide a numerical implementation of the operations.
 
 The estimators operations provide consistent implementations which allow numerically stable estimators to be implemented.
 For linear estimators the conditioning of the estimate as a reciprocal condition number can be calculated.

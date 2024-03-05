@@ -8,7 +8,7 @@ use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, DimMin, OMatr
 
 use crate::cholesky::UDU;
 use crate::matrix;
-use crate::matrix::check_non_negativ;
+use crate::linalg::rcond::check_non_negativ;
 
 /// Additive noise.
 ///

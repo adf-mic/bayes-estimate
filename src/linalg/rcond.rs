@@ -1,7 +1,12 @@
-//! Numerical comparison of reciprocal condition numbers 'rcond'.
+//! Numerical approximation of matrix reciprocal condition numbers 'rcond'.
 //!
-//! The closer to one the better conditioned the matrix is. A rcond = 0 implies the matrix is semi definite, < 0
-//! implies the matrix is negative.
+//! Matrices are well-conditioned if the reciprocal condition number is near 1 and ill-conditioned if it is near zero.
+//!
+//! For positive (semi-)definite matrices a simple definition is the minimum diagonal element / maximum diagonal element.
+//! This is best applied to Cholesky factorisation by using the square of the factors diagonal or for a UdU' by using 'd'
+//! directly.
+//!
+//! A rcond = 0 implies the matrix is semi definite, < 0 implies the matrix is negative.
 //!
 //! Required for all linear algebra in models and filters.
 
@@ -51,7 +56,7 @@ fn rcond_min_max<N: RealField>(mind: N, maxd: N) -> N {
 
         // NOTE mind -0 will be handled here and propagate into rcond
         let rcond = mind / maxd; // rcond from min/max norm
-        if rcond != rcond {
+        if !rcond.is_finite() {
             // NaN, singular due to (mind == maxd) == (zero or infinity)
             N::zero()
         } else {
@@ -86,6 +91,28 @@ mod test {
         rcond_min_max(2., 1.);
     }
 
+}
+
+/// Checks the reciprocal condition number is > 0 .
+///
+/// IEC 559 NaN values are never true
+pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
+    if rcond > N::zero() {
+        Ok(())
+    } else {
+        Err(message)
+    }
+}
+
+/// Checks the reciprocal condition number is >= 0 .
+///
+/// IEC 559 NaN values are never true
+pub fn check_non_negativ<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
+    if rcond >= N::zero() {
+        Ok(())
+    } else {
+        Err(message)
+    }
 }
 
 

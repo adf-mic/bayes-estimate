@@ -9,10 +9,10 @@
 use nalgebra::{
     allocator::Allocator, Const, DefaultAllocator, Dim, DimAdd, DimMin, DimMinimum, DimSum, U1,
 };
-use nalgebra::{OMatrix, OVector, RealField, QR};
+use nalgebra::{OMatrix, OVector, QR, RealField};
 
 use crate::linalg::cholesky::UDU;
-use crate::matrix::check_positive;
+use crate::linalg::rcond;
 use crate::models::{
     Estimator, ExtendedLinearObserver, InformationState, KalmanEstimator, KalmanState,
 };
@@ -89,7 +89,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRoot
         let udu = UDU::new();
         let mut R = state.X.clone();
         let rcond = udu.UCfactor_n(&mut R, state.X.nrows());
-        check_positive(rcond, "X not PD")?;
+        rcond::check_positive(rcond, "X not PD")?;
         udu.UTinverse(&mut R).unwrap(); // check_positive should prevent singular
 
         // Information Root state, r=R*x
@@ -139,7 +139,7 @@ where
         let udu = UDU::new();
         let mut QI = noise.Q.clone();
         let rcond = udu.UCfactor_n(&mut QI, s.nrows());
-        check_positive(rcond, "Q not PD")?;
+        rcond::check_positive(rcond, "Q not PD")?;
         udu.UTinverse(&mut QI).unwrap(); // check_positive should prevent singular
 
         let x = self.state().unwrap(); // state is always defined

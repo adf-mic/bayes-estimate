@@ -214,20 +214,21 @@ where
 
 /// Standard re-sampler from \[1].
 ///
-/// Algorithm:
+/// # Algorithm
 /// A sample is chosen once for each time its cumulative likelihood intersects with a uniform random draw.
 /// Complexity is that of Vec::sort, O(n * log(n)) worst-case.
 /// This complexity is required to sort the uniform random draws made,
-/// this allows comparing of the two ordered lists w(cumulative) and ur (the sorted random draws).
+/// this allows comparing of the two ordered lists w (cumulative) and ur (the sorted random draws).
 ///
-/// Returns:
-/// number of times each particle should be resampled,
-/// number of unique particles (number of non zeros in resamples),
-/// conditioning of the likelihoods (min likelihood / sum likelihoods)
+/// # Returns
+/// Tuple:
+/// * number of times each particle should be resampled
+/// * number of unique particles (number of non zeros in resamples)
+/// * conditioning of the likelihoods (min likelihood / sum likelihoods)
 ///
-/// Side effects:
-/// 'l' becomes a normalised cumulative sum,
-/// Draws are made from 'rng' for each likelihood
+/// # Side effects
+/// * 'l' becomes a normalised cumulative sum.
+/// * Draws are made from 'rng' for each likelihood.
 pub fn standard_resampler(
     l: &mut Likelihoods,
     rng: &mut dyn RngCore,

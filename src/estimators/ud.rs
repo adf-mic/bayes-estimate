@@ -13,8 +13,7 @@ use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField, U1};
 
 use crate::linalg::cholesky::UDU;
-use crate::matrix;
-use crate::matrix::check_non_negativ;
+use crate::linalg::rcond;
 use crate::models::{Estimator, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 
@@ -111,7 +110,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
         let rows = state.x.nrows();
         let mut UD = state.X.clone();
         let rcond = udu.UdUfactor(&mut UD, rows);
-        check_non_negativ(rcond, "X not PSD")?;
+        rcond::check_non_negativ(rcond, "X not PSD")?;
 
         Ok(UDState { x: state.x, UD, udu })
     }
@@ -159,7 +158,7 @@ impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
         let udu = UDU::new();
         let mut ud: OMatrix<N, D, D> = correlated.Q.clone_owned();
         let rcond = udu.UdUfactor(&mut ud, correlated.Q.nrows());
-        check_non_negativ(rcond, "Q not PSD")?;
+        rcond::check_non_negativ(rcond, "Q not PSD")?;
 
         Ok(CorrelatedFactorNoise { UD: ud })
     }
@@ -230,7 +229,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
             GIHx.row(o).transpose_to(&mut scratch.a);
             let rcond = UDState::observeUD(self, &mut scratch, noise_factor.UD[(o, o)])
                 .unwrap_or(self.udu.minus_one);
-            matrix::check_positive(rcond, "S not PD in observe")?;
+            rcond::check_positive(rcond, "S not PD in observe")?;
             if rcond < rcondmin {
                 rcondmin = rcond;
             }
@@ -314,7 +313,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         // Predict UD from model
         let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q)
             .unwrap_or(self.udu.minus_one);
-        check_non_negativ(rcond, "X not PSD").map(|()| rcond)
+        rcond::check_non_negativ(rcond, "X not PSD").map(|()| rcond)
     }
 
     pub fn observe_innovation_use_scratch<ZD: Dim>(

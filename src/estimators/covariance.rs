@@ -10,7 +10,6 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, Re
 use num_traits::FromPrimitive;
 
 use crate::linalg::rcond;
-use crate::matrix::check_non_negativ;
 use crate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState,
 };
@@ -30,8 +29,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
         DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
 {
     pub fn try_from(state: KalmanState<N, D>) -> Result<Self, &'static str> {
-        let rcond = rcond::rcond_symetric(&state.X);
-        check_non_negativ(rcond, "X not PSD")?;
+        rcond::check_non_negativ(rcond::rcond_symetric(&state.X), "X not PSD")?;
 
         Ok(state)
     }

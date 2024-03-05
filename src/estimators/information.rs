@@ -12,7 +12,6 @@
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::linalg::rcond;
-use crate::matrix::check_positive;
 use crate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator,
     KalmanState,
@@ -140,10 +139,10 @@ where
             B[(i, i)] += N::one() / noise.q[i];
         }
 
-        // invert B ,additive noise
+        // invert B, the additive noise
+        let brcond = rcond::rcond_symetric(&B);
+        rcond::check_positive(brcond, "(G'invFx'.I.inv(Fx).G + inv(Q)) not PD")?;
         B = B.cholesky().ok_or("B not PD")?.inverse();
-        let rcond = rcond::rcond_symetric(&B);
-        check_positive(rcond, "(G'invFx'.I.inv(Fx).G + inv(Q)) not PD")?;
 
         // G*invB*G' ,in state space
         self.I.quadform_tr(N::one(), &noise.G, &B, N::zero());
@@ -155,7 +154,7 @@ where
         let y = pred_inv.tr_mul(&self.i);
         self.i = &ig * &y;
 
-        Ok(rcond)
+        Ok(brcond)
     }
 
     pub fn add_information(&mut self, information: &InformationState<N, D>) {
