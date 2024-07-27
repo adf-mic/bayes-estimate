@@ -43,7 +43,7 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(
     m: &OMatrix<N, R1, C1>,
 ) -> OMatrix<N, R, C>
 where
-    DefaultAllocator: Allocator<N, R1, C1> + Allocator<N, R, C> + Allocator<N, Dyn, Dyn>,
+    DefaultAllocator: Allocator<R1, C1> + Allocator<R, C> + Allocator<Dyn, Dyn>,
     ShapeConstraint: SameNumberOfRows<R, R1> + SameNumberOfColumns<C, C1>,
 {
     let mut zeroed = OMatrix::<N, R, C>::zeros_generic(r, c);
@@ -53,7 +53,7 @@ where
 
 fn xx<D: DimName>()
 where
-    DefaultAllocator: Allocator<f64, D> + Allocator<f64, Dyn> + Allocator<f64, U2>,
+    DefaultAllocator: Allocator<D> + Allocator<Dyn> + Allocator<U2>,
 {
     let z2 = Vector2::<f64>::zeros();
 

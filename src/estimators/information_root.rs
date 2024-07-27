@@ -26,7 +26,7 @@ use crate::noise::{CorrelatedNoise, CoupledNoise};
 #[derive(PartialEq, Clone)]
 pub struct InformationRootState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Information root state vector
     pub r: OVector<N, D>,
@@ -36,7 +36,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> TryFrom<InformationState<N, D>> for InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -56,7 +56,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn information_state(&self) -> Result<InformationState<N, D>, &str> {
         // Information, I = R.R'
@@ -71,7 +71,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
 
 impl<N: Copy + RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         self.kalman_state().map(|res| res.x)
@@ -80,7 +80,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRootState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -100,7 +100,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRoot
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let shape = self.R.shape_generic();
@@ -119,16 +119,16 @@ where
 impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD>
     for InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D>
-        + Allocator<N, ZD, D>
-        + Allocator<N, ZD, ZD>
-        + Allocator<N, D>
-        + Allocator<N, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<ZD, D>
+        + Allocator<ZD, ZD>
+        + Allocator<D>
+        + Allocator<ZD>,
     D: DimAdd<ZD> + DimAdd<U1>,
-    DefaultAllocator: Allocator<N, DimSum<D, ZD>, DimSum<D, U1>> + Allocator<N, DimSum<D, ZD>>,
+    DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
     DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
-    DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
-        + Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
+    DefaultAllocator: Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
+        + Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
 {
     fn observe_innovation(
         &mut self,
@@ -149,7 +149,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn predict<QD: Dim>(
         &mut self,
@@ -159,13 +159,13 @@ where
     ) -> Result<(), &str>
     where
         D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, DimSum<D, QD>, DimSum<D, QD>>
-            + Allocator<N, DimSum<D, QD>>
-            + Allocator<N, D, QD>
-            + Allocator<N, QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
+            + Allocator<DimSum<D, QD>>
+            + Allocator<D, QD>
+            + Allocator<QD>,
         DimSum<D, QD>: DimMin<DimSum<D, QD>>,
-        DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
-            + Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
+        DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
+            + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     {
         let mut Fx_inv = fx.clone();
         let invertible = Fx_inv.try_inverse_mut();
@@ -185,13 +185,13 @@ where
     ) -> Result<N, &str>
     where
         D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, DimSum<D, QD>, DimSum<D, QD>>
-            + Allocator<N, DimSum<D, QD>>
-            + Allocator<N, D, QD>
-            + Allocator<N, QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
+            + Allocator<DimSum<D, QD>>
+            + Allocator<D, QD>
+            + Allocator<QD>,
         DimSum<D, QD>: DimMin<DimSum<D, QD>>,
-        DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
-            + Allocator<N, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
+        DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
+            + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     {
         // Require Root of correlated predict noise (may be semi-definite)
         let mut Gqr = noise.G.clone();
@@ -236,16 +236,16 @@ where
         noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
     ) -> Result<(), &str>
     where
-        DefaultAllocator: Allocator<N, D, D>
-            + Allocator<N, ZD, D>
-            + Allocator<N, ZD, ZD>
-            + Allocator<N, D>
-            + Allocator<N, ZD>,
+        DefaultAllocator: Allocator<D, D>
+            + Allocator<ZD, D>
+            + Allocator<ZD, ZD>
+            + Allocator<D>
+            + Allocator<ZD>,
         D: DimAdd<ZD> + DimAdd<U1>,
-        DefaultAllocator: Allocator<N, DimSum<D, ZD>, DimSum<D, U1>> + Allocator<N, DimSum<D, ZD>>,
+        DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
         DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
-        DefaultAllocator: Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
-            + Allocator<N, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
+        DefaultAllocator: Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
+            + Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
     {
         let x_size = self.r.shape_generic().0;
         let z_size = z.shape_generic().0;

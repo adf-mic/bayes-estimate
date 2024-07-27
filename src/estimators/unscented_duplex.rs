@@ -21,7 +21,7 @@ use num_traits::FromPrimitive;
 /// Simply the Kalman state with the kappa value required for the duplex 'unscented' transform.
 pub struct UnscentedDuplexState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub kalman: KalmanState<N, D>,
     pub kappa: N,
@@ -29,7 +29,7 @@ where
 
 impl<N: RealField, D: Dim> UnscentedDuplexState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     // Construct with KalmanState and standard optimal 'kappa' value.
     pub fn new_standard_kappa(state: KalmanState<N, D>) -> UnscentedDuplexState<N, D> {
@@ -41,7 +41,7 @@ impl<N: RealField, D: Dim> UnscentedDuplexState<N, D>
 impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
     for UnscentedDuplexState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     /// Unscented state prediction with a functional prediction model and additive correlated noise.
     fn predict(
@@ -71,14 +71,14 @@ where
 impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserver<N, D, ZD>
     for UnscentedDuplexState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D>
-        + Allocator<N, D>
-        + Allocator<N, ZD>
-        + Allocator<N, U1, ZD>
-        + Allocator<N, ZD, D>
-        + Allocator<N, D, ZD>
-        + Allocator<N, ZD, ZD>
-        + Allocator<N, U1, D>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<ZD>
+        + Allocator<U1, ZD>
+        + Allocator<ZD, D>
+        + Allocator<D, ZD>
+        + Allocator<ZD, ZD>
+        + Allocator<U1, D>,
 {
     /// Unscented state observation with a functional observation model and additive correlate noise.
     ///
@@ -138,7 +138,7 @@ where
 impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D>
 for UnscentedDuplexState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         Ok(self.kalman.x.clone())
@@ -147,7 +147,7 @@ for UnscentedDuplexState<N, D>
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> From<KalmanState<N, D>> for UnscentedDuplexState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     fn from(state: KalmanState<N, D>) -> Self {
         UnscentedDuplexState::new_standard_kappa(state)
@@ -157,7 +157,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> From<KalmanState<N, D>> for Un
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
     for UnscentedDuplexState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.kalman.clone())
@@ -166,12 +166,12 @@ where
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     /// Calculates the Kalman State from the 'UU' unscented duplex sigma points.
     pub fn kalman_state(UU: &Vec<OVector<N, D>>, kappa: N) -> KalmanState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D> + Allocator<N, U1, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
     {
         let two = N::from_u32(2).unwrap();
 
@@ -201,7 +201,7 @@ where
     /// Will return an error if the covariance matrix is not PSD.
     pub fn to_unscented_duplex(&self, scale: N) -> Result<(Vec<OVector<N, D>>, N), &'static str>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
     {
         let sigma = self
             .X

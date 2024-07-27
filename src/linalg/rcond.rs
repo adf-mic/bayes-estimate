@@ -17,7 +17,7 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 /// The 'rcond' is simply the minimum diagonal element / maximum diagonal element. A NaN result a negative result.
 pub fn rcond_symetric<N: Copy + RealField, R: Dim, C: Dim>(sm: &OMatrix<N, R, C>) -> N
 where
-    DefaultAllocator: Allocator<N, R, C>,
+    DefaultAllocator: Allocator<R, C>,
 {
     // Special case an empty matrix
     let n = sm.nrows();

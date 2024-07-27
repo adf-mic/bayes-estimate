@@ -26,7 +26,7 @@ use crate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 /// U and d are packed into a single UD Matrix, the lower Triangle ist not part of state representation.
 pub struct UDState<N: RealField, D: Dim>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// State vector
     pub x: OVector<N, D>,
@@ -38,7 +38,7 @@ pub struct UDState<N: RealField, D: Dim>
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Create a UDState for given state dimensions.
     ///
@@ -61,7 +61,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     ) -> Result<N, &str>
         where
             D: DimAdd<QD>,
-            DefaultAllocator: Allocator<N, DimSum<D, QD>, U1> + Allocator<N, D, QD> + Allocator<N, QD>,
+            DefaultAllocator: Allocator<DimSum<D, QD>, U1> + Allocator<D, QD> + Allocator<QD>,
     {
         let mut scratch = self.new_predict_scratch(noise.q.shape_generic().0);
         self.predict_use_scratch(&mut scratch, x_pred, fx, noise)
@@ -79,7 +79,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &str>
         where
-            DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
+            DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {
         let mut scratch = self.new_observe_scratch();
         UDState::observe_innovation_use_scratch(self, &mut scratch, s, hx, noise)
@@ -88,7 +88,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 
 impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
@@ -97,7 +97,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
 
 impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -118,7 +118,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Derive the KalmanState from the UDState.
     ///
@@ -142,7 +142,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
 /// Noise represented as a the noise covariance as a factorised UdU' matrix.
 pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
     where
-        DefaultAllocator: Allocator<N, D, D>,
+        DefaultAllocator: Allocator<D, D>,
 {
     /// Noise covariance
     pub UD: OMatrix<N, D, D>,
@@ -150,7 +150,7 @@ pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
 
 impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D>,
+        DefaultAllocator: Allocator<D, D>,
 {
     /// Creates a CorrelatedFactorNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
@@ -166,7 +166,7 @@ impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Special Linear 'hx' observe for correlated factorised noise.
     ///
@@ -182,7 +182,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         noise_factor: &CorrelatedFactorNoise<N, ZD>,
     ) -> Result<N, &str>
         where
-            DefaultAllocator: Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, ZD>,
+            DefaultAllocator: Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<ZD>,
     {
         let x_size = self.x.nrows();
         let z_size = z.nrows();
@@ -247,7 +247,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
     where
         D: DimAdd<QD>,
-        DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>>,
+        DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>>,
 {
     pub G: OMatrix<N, D, QD>,
     pub d: OVector<N, DimSum<D, QD>>,
@@ -260,7 +260,7 @@ pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
 /// Provides temporary variables for observe calculation.
 pub struct ObserveScratch<N: RealField, D: Dim>
     where
-        DefaultAllocator: Allocator<N, D>,
+        DefaultAllocator: Allocator<D>,
 {
     pub w: OVector<N, D>,
     pub a: OVector<N, D>,
@@ -270,12 +270,12 @@ pub struct ObserveScratch<N: RealField, D: Dim>
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn new_predict_scratch<QD: Dim>(&self, qd: QD) -> PredictScratch<N, D, QD>
         where
             D: DimAdd<QD>,
-            DefaultAllocator: Allocator<N, D, QD> + Allocator<N, DimSum<D, QD>, U1>,
+            DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>, U1>,
     {
         // x + qd rows
         let xqd_size = self.UD.shape_generic().1.add(qd);
@@ -306,7 +306,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     ) -> Result<N, &str>
         where
             D: DimAdd<QD>,
-            DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
+            DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     {
         self.x = x_pred.clone();
 
@@ -324,7 +324,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &str>
         where
-            DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD>,
+            DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {
         let z_size = s.nrows();
 
@@ -362,7 +362,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     ) -> Result<N, ()>
         where
             D: DimAdd<QD>,
-            DefaultAllocator: Allocator<N, DimSum<D, QD>> + Allocator<N, D, QD> + Allocator<N, QD>,
+            DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     {
         let nx_ = self.x.shape_generic().0;
         let nx = nx_.value();

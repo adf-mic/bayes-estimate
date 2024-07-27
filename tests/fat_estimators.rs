@@ -35,14 +35,14 @@ use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>:
     Estimator<f64, D> + KalmanEstimator<f64, D>
 where
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD>,
 {
     fn dim(&self) -> D {
         return Estimator::state(self).unwrap().shape_generic().0;
@@ -65,7 +65,7 @@ where
         F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) where
-        DefaultAllocator: Allocator<f64, D, U1> + Allocator<f64, U1>;
+        DefaultAllocator: Allocator<D, U1> + Allocator<U1>;
 
     /// Observation with correlected noise
     fn observe_any(
@@ -81,18 +81,18 @@ where
 /// Test covariance estimator operations defined on a KalmanState.
 impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for KalmanState<f64, D>
 where
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, D, ZD>
-        + Allocator<f64, ZD>
-        + Allocator<f64, U1, U1>
-        + Allocator<f64, U1, D>
-        + Allocator<f64, U1>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<D, ZD>
+        + Allocator<ZD>
+        + Allocator<U1, U1>
+        + Allocator<U1, D>
+        + Allocator<U1>,
 {
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
         self.x = state.x.clone();
@@ -140,16 +140,16 @@ where
 /// Test information estimator operations defined on a InformationState.
 impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationState<f64, D>
 where
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD>,
     // observe_innovation
-    DefaultAllocator: Allocator<f64, D, ZD>,
+    DefaultAllocator: Allocator<D, ZD>,
 {
     fn dim(&self) -> D {
         return self.i.shape_generic().0;
@@ -198,42 +198,42 @@ where
 impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<f64, D>
 where
     // display
-    DefaultAllocator: Allocator<usize, D, D>,
+    DefaultAllocator: Allocator<D, D>,
 
     // InformationRootState
-    DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 
     // FatEstimator
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, U1, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<ZD, D>
+        + Allocator<U1, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<ZD, ZD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD>,
 
     // predict
     D: DimAdd<QD>,
-    DefaultAllocator: Allocator<f64, DimSum<D, QD>, DimSum<D, QD>>
-        + Allocator<f64, DimSum<D, QD>>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>,
+    DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
+        + Allocator<DimSum<D, QD>>
+        + Allocator<D, QD>
+        + Allocator<QD>,
     DimSum<D, QD>: DimMin<DimSum<D, QD>>,
-    DefaultAllocator: Allocator<f64, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
-        + Allocator<f64, DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
+    DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
+        + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     // observe
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, D>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<ZD, D>
+        + Allocator<ZD, ZD>
+        + Allocator<D>
+        + Allocator<ZD>,
     D: DimAdd<ZD> + DimAdd<U1>,
-    DefaultAllocator: Allocator<f64, DimSum<D, ZD>, DimSum<D, U1>> + Allocator<f64, DimSum<D, ZD>>,
+    DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
     DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
-    DefaultAllocator: Allocator<f64, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
-        + Allocator<f64, DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
+    DefaultAllocator: Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
+        + Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
 {
     fn dim(&self) -> D {
         return self.r.shape_generic().0;
@@ -269,12 +269,12 @@ where
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str>
     where
-        DefaultAllocator: Allocator<f64, D, D>
-            + Allocator<f64, U1, U1>
-            + Allocator<f64, U1, D>
-            + Allocator<f64, D, U1>
-            + Allocator<f64, D>
-            + Allocator<f64, U1>,
+        DefaultAllocator: Allocator<D, D>
+            + Allocator<U1, U1>
+            + Allocator<U1, D>
+            + Allocator<D, U1>
+            + Allocator<D>
+            + Allocator<U1>,
     {
         let mut hx = h(&self.state().unwrap());
         h_normalize(&mut hx, &z);
@@ -288,7 +288,7 @@ where
 /// Test UD estimator operations defined on a FatUDState.
 pub struct FatUDState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub ud: UDState<N, D>,
     pub obs_uncorrelated: bool,
@@ -296,7 +296,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         self.ud.state()
@@ -305,7 +305,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.ud.kalman_state()
@@ -314,18 +314,18 @@ where
 
 impl<D: DimAdd<U1>, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatUDState<f64, D>
 where
-    DefaultAllocator: Allocator<usize, D, D>
-        + Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>
-        + Allocator<f64, D, DimSum<D, U1>>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD>
+        + Allocator<D, DimSum<D, U1>>,
     D: DimAdd<QD>,
-    DefaultAllocator: Allocator<f64, DimSum<D, QD>, U1>,
+    DefaultAllocator: Allocator<DimSum<D, QD>, U1>,
 {
     fn trace_state(&self) {
         println!("{}", self.ud.UD);
@@ -379,23 +379,23 @@ where
 /// Test Unscented estimator operations defined on a UnscentedDuplexState.
 impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedDuplexState<f64, D>
 where
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD>,
     // predict_unscented
-    DefaultAllocator: Allocator<f64, U1, D>,
+    DefaultAllocator: Allocator<U1, D>,
     // observe_unscented
-    DefaultAllocator: Allocator<f64, D, ZD>,
-    DefaultAllocator: Allocator<f64, U1, ZD>,
+    DefaultAllocator: Allocator<D, ZD>,
+    DefaultAllocator: Allocator<U1, ZD>,
     //
-    DefaultAllocator: Allocator<f64, U1, U1> + Allocator<f64, U1>,
-    DefaultAllocator: Allocator<f64, D, U1>,
-    DefaultAllocator: Allocator<usize, D, D>,
+    DefaultAllocator: Allocator<U1, U1> + Allocator<U1>,
+    DefaultAllocator: Allocator<D, U1>,
+    DefaultAllocator: Allocator<D, D>,
 {
     fn trace_state(&self) {
         println!("{:}", self.kalman.X);
@@ -437,7 +437,7 @@ where
 /// Test SIR estimator operations defined on a FatSampleState.
 pub struct FatSampleState<'a, N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub sample: SampleStateDraw<'a, N, D>,
     pub systematic_resampler: bool,
@@ -446,7 +446,7 @@ where
 
 impl<'a, N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleState<'a, N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         self.sample.state.state()
@@ -455,7 +455,7 @@ where
 
 impl<'a, N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for FatSampleState<'a, N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         self.sample.state.kalman_state()
@@ -464,16 +464,16 @@ where
 
 impl<'a, D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for FatSampleState<'a, f64, D>
 where
-    DefaultAllocator: Allocator<f64, D, D>
-        + Allocator<f64, D>
-        + Allocator<f64, QD, QD>
-        + Allocator<f64, D, QD>
-        + Allocator<f64, QD>
-        + Allocator<f64, ZD, ZD>
-        + Allocator<f64, ZD, D>
-        + Allocator<f64, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD>,
     // sample
-    DefaultAllocator: Allocator<f64, U1, D>,
+    DefaultAllocator: Allocator<U1, D>,
 {
     fn dim(&self) -> D {
         return self.sample.state.s[0].shape_generic().0;

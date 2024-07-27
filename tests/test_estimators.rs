@@ -180,7 +180,7 @@ fn rtheta_sir() {
 
 fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+        DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
     KalmanState {
         x: OVector::zeros_generic(d, Const::<1>),
@@ -190,7 +190,7 @@ fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
 
 fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+        DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
     InformationState {
         i: OVector::zeros_generic(d, Const::<1>),
@@ -200,7 +200,7 @@ fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
 
 fn zero_information_root<D: Dim>(d: D) -> InformationRootState<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+        DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
     InformationRootState {
         r: OVector::zeros_generic(d, Const::<1>),
@@ -210,7 +210,7 @@ fn zero_information_root<D: Dim>(d: D) -> InformationRootState<f64, D>
 
 fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+        DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
     UDState::new(OMatrix::<f64, D, D>::zeros_generic(d, d),
         OVector::zeros_generic(d, Const::<1>))
@@ -219,7 +219,7 @@ fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
 
 fn zero_unscented<D: Dim>(d: D) -> UnscentedDuplexState<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D> + Allocator<f64, D, D>,
+        DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
     UnscentedDuplexState {
         kalman: zero_covariance(d),
@@ -235,7 +235,7 @@ fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C
     m: Matrix<N, R1, C1, S1>,
 ) -> OMatrix<N, R, C>
 where
-    DefaultAllocator: Allocator<N, R, C>,
+    DefaultAllocator: Allocator<R, C>,
 {
     OMatrix::<N, R, C>::from_iterator_generic(r, c, m.view_range(0..r.value(), 0..c.value()).iter().cloned())
 }
@@ -271,7 +271,7 @@ pub mod simple {
     /// Simple prediction model.
     fn f<D: Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D>,
+        DefaultAllocator: Allocator<D>,
     {
         let f_vv: f64 = (-DT * V_GAMMA).exp();
 
@@ -284,7 +284,7 @@ pub mod simple {
     /// Simple observation model.
     fn h<D: Dim>(x: &OVector<f64, D>) -> Vector1<f64>
     where
-        DefaultAllocator: Allocator<f64, D>,
+        DefaultAllocator: Allocator<D>,
     {
         Vector1::new(x[0])
     }
@@ -296,14 +296,12 @@ pub mod simple {
     /// Prediction und observation operations are performed and the expected KalmanState is checked.
     pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U1, U1>)
     where
-        DefaultAllocator: Allocator<f64, D, D>
-            + Allocator<f64, D>
-            + Allocator<f64, U1, D>
-            + Allocator<f64, D, U1>
-            + Allocator<f64, U1>
-            + Allocator<f64, U2, U2>
-            + Allocator<usize, D, D>
-            + Allocator<usize, D>,
+        DefaultAllocator: Allocator<D, D>
+            + Allocator<D>
+            + Allocator<U1, D>
+            + Allocator<D, U1>
+            + Allocator<U1>
+            + Allocator<U2, U2>
     {
         let d = est.dim();
 
@@ -365,7 +363,7 @@ pub mod simple {
     /// Test the KalmanState is as expected.
     fn expect_state<D: Dim>(state: &KalmanState<f64, D>, allow_by: f64)
     where
-        DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
     {
         let expect_x = vector!(1000.004971, 1.470200);
         approx::assert_relative_eq!(state.x[0], expect_x[0], max_relative = 0.00000001 * allow_by);
@@ -416,7 +414,7 @@ pub mod rtheta {
     /// Coupled prediction model.
     fn f<D: Dim>(x: &OVector<f64, D>) -> OVector<f64, D>
     where
-        DefaultAllocator: Allocator<f64, D>,
+        DefaultAllocator: Allocator<D>,
     {
         let xp = x.clone();
         // xp[0] = 0.9 * x[0] + 0.1 * x[1];
@@ -426,7 +424,7 @@ pub mod rtheta {
     /// range, angle observation model.
     fn h<D: Dim>(x: &OVector<f64, D>) -> Vector2<f64>
     where
-        DefaultAllocator: Allocator<f64, D>,
+        DefaultAllocator: Allocator<D>,
     {
         let dx = TARGET[0] - x[0];
         let dy = TARGET[1] - x[1];
@@ -450,7 +448,7 @@ pub mod rtheta {
 
     fn H<D: Dim>(x: &OVector<f64, D>) -> OMatrix<f64, U2, D>
     where
-        DefaultAllocator: Allocator<f64, U2, D> + Allocator<f64, D>,
+        DefaultAllocator: Allocator<U2, D> + Allocator<D>,
     {
         let dx = TARGET[0] - x[0];
         let dy = TARGET[1] - x[1];
@@ -470,17 +468,15 @@ pub mod rtheta {
     /// Prediction und observation operations are performed and the expected KalmanState is checked.
     pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>)
     where
-        DefaultAllocator: Allocator<f64, D, D>
-            + Allocator<f64, D>
-            + Allocator<f64, U1, D>
-            + Allocator<f64, D, U1>
-            + Allocator<f64, U1>
-            + Allocator<f64, U2, D>
-            + Allocator<f64, D, U2>
-            + Allocator<f64, U2>
-            + Allocator<f64, U2, U2>
-            + Allocator<usize, D, D>
-            + Allocator<usize, D>,
+        DefaultAllocator: Allocator<D, D>
+            + Allocator<D>
+            + Allocator<U1, D>
+            + Allocator<D, U1>
+            + Allocator<U1>
+            + Allocator<U2, D>
+            + Allocator<D, U2>
+            + Allocator<U2>
+            + Allocator<U2, U2>
     {
         let d = est.dim();
 
@@ -563,7 +559,7 @@ pub mod rtheta {
     /// Test the KalmanState is as expected.
     fn expect_state<D: Dim>(state: &KalmanState<f64, D>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>, allow_by: f64)
         where
-            DefaultAllocator: Allocator<f64, D, D> + Allocator<f64, D>,
+            DefaultAllocator: Allocator<D, D> + Allocator<D>,
     {
         approx::assert_relative_eq!(state.x[0], expect_x[0], max_relative = 0.00001 * allow_by);
         approx::assert_relative_eq!(state.x[1], expect_x[1], max_relative = 0.00001 * allow_by);

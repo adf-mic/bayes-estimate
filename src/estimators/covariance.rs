@@ -17,7 +17,7 @@ use crate::noise::CorrelatedNoise;
 
 impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         Ok(self.x.clone())
@@ -26,7 +26,7 @@ where
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn try_from(state: KalmanState<N, D>) -> Result<Self, &'static str> {
         rcond::check_non_negativ(rcond::rcond_symetric(&state.X), "X not PSD")?;
@@ -37,7 +37,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         Ok(self.clone())
@@ -46,7 +46,7 @@ where
 
 impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn predict(
         &mut self,
@@ -65,12 +65,12 @@ where
 
 impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D>
-        + Allocator<N, ZD, ZD>
-        + Allocator<N, ZD, D>
-        + Allocator<N, D, ZD>
-        + Allocator<N, D>
-        + Allocator<N, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<D, ZD>
+        + Allocator<D>
+        + Allocator<ZD>,
 {
     fn observe_innovation(
         &mut self,

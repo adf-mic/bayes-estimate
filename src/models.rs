@@ -12,7 +12,7 @@ use crate::noise::CorrelatedNoise;
 /// A state estimator.
 pub trait Estimator<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D>,
+    DefaultAllocator: Allocator<D>,
 {
     /// The estimator's estimate of the system's state.
     fn state(&self) -> Result<OVector<N, D>, &str>;
@@ -23,7 +23,7 @@ where
 /// Uses a functional state prediction model with additive noise.
 pub trait FunctionalPredictor<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Uses the functional state prediction model with additive noise.
     fn predict(
@@ -39,7 +39,7 @@ where
 pub trait FunctionalObserver<N: RealField, D: Dim, ZD: Dim>
 where
     DefaultAllocator:
-        Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
+        Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
 {
     /// Uses the functional state observation with additive noise.
     fn observe(
@@ -56,7 +56,7 @@ where
 #[derive(PartialEq, Clone)]
 pub struct KalmanState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// State vector
     pub x: OVector<N, D>,
@@ -71,7 +71,7 @@ where
 #[derive(PartialEq, Clone)]
 pub struct InformationState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Information state vector
     pub i: OVector<N, D>,
@@ -84,7 +84,7 @@ where
 /// The linear Kalman state representation x,X is used to represent the system.
 pub trait KalmanEstimator<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// The estimator's estimate of the system's KalmanState.
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str>;
@@ -95,7 +95,7 @@ where
 /// Uses a non-linear state prediction with linearised estimation model and additive noise.
 pub trait ExtendedLinearPredictor<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Uses a non-linear state prediction with linear estimation model and additive noise.
     fn predict(
@@ -111,7 +111,7 @@ where
 /// Uses a non-linear state observation with linearised estimation model and additive noise.
 pub trait ExtendedLinearObserver<N: RealField, D: Dim, ZD: Dim>
 where
-    DefaultAllocator: Allocator<N, ZD, D> + Allocator<N, ZD, ZD> + Allocator<N, ZD>,
+    DefaultAllocator: Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<ZD>,
 {
     /// Uses a non-linear state observation with linear estimation model and additive noise.
     fn observe_innovation(

@@ -40,7 +40,7 @@ use crate::noise::{CorrelatedNoise, CoupledNoise};
 /// State distribution is represented as state samples and their likelihood.
 pub struct SampleState<N: RealField, D: Dim>
 where
-    DefaultAllocator: Allocator<N, D>,
+    DefaultAllocator: Allocator<D>,
 {
     /// State samples
     pub s: Samples<N, D>,
@@ -51,7 +51,7 @@ where
 /// Sample state and a PRNG to draw from.
 pub struct SampleStateDraw<'a, N: RealField, D: Dim>
     where
-        DefaultAllocator: Allocator<N, D>,
+        DefaultAllocator: Allocator<D>,
 {
     /// Sample State
     pub state: SampleState<N, D>,
@@ -87,7 +87,7 @@ pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
 
 impl<N: RealField, D: Dim> SampleState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Creates a [SampleState] with equal likelihood weights.
     pub fn equal_likelihood_samples(s: Samples<N, D>) -> SampleState<N, D> {
@@ -169,7 +169,7 @@ impl<N: RealField, D: Dim> SampleState<N, D>
 
 impl<'a, N: RealField, D: Dim> SampleStateDraw<'a, N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
@@ -197,7 +197,7 @@ where
 
 impl<N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for SampleState<N, D>
 where
-    DefaultAllocator: Allocator<N, D>,
+    DefaultAllocator: Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         // Mean of distribution: mean of particles
@@ -375,7 +375,7 @@ fn cumaltive_likelihood(l: &mut Likelihoods) -> Result<(f32, f32), &'static str>
 /// * Replicate live sample in-place starting at the beginning of 's'.
 pub fn live_samples<N: RealField, D: Dim>(s: &mut Samples<N, D>, resamples: &Resamples)
 where
-    DefaultAllocator: Allocator<N, D>,
+    DefaultAllocator: Allocator<D>,
 {
     // reverse_copy_if live
     let mut si = s.len();
@@ -424,7 +424,7 @@ pub fn roughen_minmax<N: Copy + FromPrimitive + RealField, D: Dim>(
     k: f32,
     rng: &mut dyn RngCore,
 ) where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     let x_dim = s[0].shape_generic().0;
     let x_size = x_dim.value();
@@ -470,11 +470,11 @@ pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
     k: f32,
     rng: &mut dyn RngCore,
 ) where
-    DefaultAllocator: Allocator<N, D, D>
-        + Allocator<N, D, ND>
-        + Allocator<N, ND, ND>
-        + Allocator<N, D>
-        + Allocator<N, ND>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D, ND>
+        + Allocator<ND, ND>
+        + Allocator<D>
+        + Allocator<ND>,
 {
     // Roughening st.dev from scaled  and state dimensions
     let sigma_scale =
@@ -492,7 +492,7 @@ pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> SampleState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
 {
     pub fn from_kalman(state: KalmanState<N, D>, samples: usize, rng: &mut dyn RngCore) -> Result<SampleState<N, D>, &'static str> {
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X })?;
@@ -510,7 +510,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> SampleState<N, D>
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for SampleState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, U1, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         let x = self.state()?;
@@ -536,7 +536,7 @@ pub fn normal_noise_sampler<N: Copy + FromPrimitive + RealField, D: Dim>(
     std_dev: OVector<N, D>,
 ) -> impl Fn(&mut dyn RngCore) -> OVector<N, D>
 where
-    DefaultAllocator: Allocator<N, D>,
+    DefaultAllocator: Allocator<D>,
 {
     // Sample with the coupled noise deviation
     move |rng: &mut dyn RngCore| -> OVector<N, D> {
@@ -554,7 +554,7 @@ pub fn normal_noise_sampler_coupled<N: FromPrimitive + RealField, D: Dim, ND: Di
     coupleing: OMatrix<N, D, ND>,
 ) -> impl Fn(&mut dyn RngCore) -> OVector<N, D>
 where
-    DefaultAllocator: Allocator<N, D, ND> + Allocator<N, D> + Allocator<N, ND>,
+    DefaultAllocator: Allocator<D, ND> + Allocator<D> + Allocator<ND>,
 {
     // Sample with the coupled noise deviation
     move |rng: &mut dyn RngCore| -> OVector<N, D> {
@@ -574,7 +574,7 @@ pub fn gaussian_observation_likelihood<'r, N: Copy + RealField + ToPrimitive, D:
 ) -> impl Fn(&OVector<N, D>) -> f32 + 'r
 where
     DefaultAllocator:
-        Allocator<N, D, D> + Allocator<N, ZD, ZD> + Allocator<N, D> + Allocator<N, ZD>,
+        Allocator<D, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
 {
     // Observation Likelihood for correlated Gaussian noise
     let cholesky = noise.Q.clone().cholesky().unwrap();

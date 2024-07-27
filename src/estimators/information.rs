@@ -20,7 +20,7 @@ use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state(&self) -> Result<OVector<N, D>, &str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
@@ -29,7 +29,7 @@ where
 
 impl<N: RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationState<N, D>
     where
-        DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+        DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -44,7 +44,7 @@ impl<N: RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationState<N, D>
 
 impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
         // Covariance
@@ -58,7 +58,7 @@ where
 
 impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn predict(
         &mut self,
@@ -85,12 +85,12 @@ where
 impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD>
     for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D>
-        + Allocator<N, D, ZD>
-        + Allocator<N, ZD, D>
-        + Allocator<N, ZD, ZD>
-        + Allocator<N, D>
-        + Allocator<N, ZD>,
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD, ZD>
+        + Allocator<D>
+        + Allocator<ZD>,
 {
     fn observe_innovation(
         &mut self,
@@ -114,7 +114,7 @@ where
 
 impl<N: Copy + RealField, D: Dim> InformationState<N, D>
 where
-    DefaultAllocator: Allocator<N, D, D> + Allocator<N, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Linear information predict.
     ///
@@ -127,7 +127,7 @@ where
     ) -> Result<N, &str>
     where
         DefaultAllocator:
-            Allocator<N, QD, QD> + Allocator<N, D, QD> + Allocator<N, QD, D> + Allocator<N, QD>,
+            Allocator<QD, QD> + Allocator<D, QD> + Allocator<QD, D> + Allocator<QD>,
     {
         let I_shape = self.I.shape_generic();
 
@@ -170,7 +170,7 @@ where
     ) -> InformationState<N, D>
     where
         DefaultAllocator:
-            Allocator<N, ZD, ZD> + Allocator<N, ZD, D> + Allocator<N, D, ZD> + Allocator<N, ZD>,
+            Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<D, ZD> + Allocator<ZD>,
     {
         // Observation Information
         let HxTZI = hx.tr_mul(noise_inv);

@@ -40,7 +40,7 @@ impl<N: Copy + RealField> UDU<N> {
     ///  Using the d factor is fast and simple, and avoids computing any squares.
     pub fn UdUrcond<R: Dim, C: Dim>(UD: &OMatrix<N, R, C>) -> N
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         rcond::rcond_symetric(&UD)
     }
@@ -50,7 +50,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// The rcond of the original matrix is simply the square of the 'rcond' of diagonal(UC).
     pub fn UCrcond<R: Dim, C: Dim>(&self, UC: &OMatrix<N, R, C>) -> N
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         assert_eq!(UC.nrows(), UC.nrows());
         let rcond = rcond::rcond_symetric(&UC);
@@ -78,7 +78,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
     pub fn UdUfactor<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         for j in (0..n).rev() {
             let mut d = M[(j, j)];
@@ -126,7 +126,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Return: reciprocal condition number, -1 if negative, 0 if semi-definite (including zero)
     pub fn UCfactor_n<R: Dim, C: Dim>(&self, M: &mut OMatrix<N, R, C>, n: usize) -> N
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         M.fill_lower_triangle(self.zero, 1);
 
@@ -182,7 +182,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Return: singularity (of d), Err iff d has a zero element
     pub fn UdUinverse<R: Dim, C: Dim>(&self, UD: &mut OMatrix<N, R, C>) -> Result<(), ()>
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         let n = UD.nrows();
         assert_eq!(n, UD.ncols());
@@ -226,7 +226,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Return: singularity (of U), true iff diagonal of U has a zero element
     pub fn UTinverse<R: Dim, C: Dim>(&self, U: &mut OMatrix<N, R, C>) -> Result<(), ()>
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         let n = U.nrows();
         assert_eq!(n, U.ncols());
@@ -275,7 +275,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Output:  U'dU recomposition (symmetric)
     pub fn UdUrecompose_transpose<R: Dim, C: Dim>(M: &mut OMatrix<N, R, C>)
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         let n = M.nrows();
         assert_eq!(n, M.ncols());
@@ -313,7 +313,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Output: M - UdU' recomposition (symmetric)
     pub fn UdUrecompose<R: Dim, C: Dim>(M: &mut OMatrix<N, R, C>)
     where
-        DefaultAllocator: Allocator<N, R, C>,
+        DefaultAllocator: Allocator<R, C>,
     {
         let n = M.nrows();
         assert_eq!(n, M.ncols());
