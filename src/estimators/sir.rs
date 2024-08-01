@@ -111,7 +111,7 @@ impl<N: RealField, D: Dim> SampleState<N, D>
         rng: &mut dyn RngCore,
     ) -> Result<(u32, f32), &str> {
         // Resample based on likelihoods
-        let (resamples, unqiue_samples, lcond) = resampler(&mut self.w, rng)?;
+        let (resamples, unique_samples, lcond) = resampler(&mut self.w, rng)?;
 
         // Select live sample
         live_samples(&mut self.s, &resamples);
@@ -121,7 +121,7 @@ impl<N: RealField, D: Dim> SampleState<N, D>
         // Roughen samples
         roughener(&mut self.s, rng);
 
-        Ok((unqiue_samples, lcond))
+        Ok((unique_samples, lcond))
     }
 
     /// Predict sample state using a state prediction function 'f'.
@@ -233,7 +233,7 @@ pub fn standard_resampler(
     l: &mut Likelihoods,
     rng: &mut dyn RngCore,
 ) -> Result<(Resamples, u32, f32), &'static str> {
-    let (lmin, lcum) = cumaltive_likelihood(l)?;
+    let (lmin, lcum) = cumulative_likelihood(l)?;
 
     // Sorted uniform random distribution [0..1) for each resample
     let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32);
@@ -270,7 +270,7 @@ pub fn standard_resampler(
     }
 
     if uri.peekable().peek().is_some() {
-        // resample failed due no non numeric likelhoods
+        // resample failed due no non-numeric likelihoods
         return Err("likelihoods are not numeric and cannot be resampled");
     }
 
@@ -297,7 +297,7 @@ pub fn systematic_resampler(
     l: &mut Likelihoods,
     rng: &mut dyn RngCore,
 ) -> Result<(Resamples, u32, f32), &'static str> {
-    let (lmin, lcum) = cumaltive_likelihood(l)?;
+    let (lmin, lcum) = cumulative_likelihood(l)?;
 
     let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32);
 
@@ -336,7 +336,7 @@ pub fn systematic_resampler(
 }
 
 /// Normalised cumulative sum of likelihoods (Kahan algorithm), and find the smallest likelihood.
-fn cumaltive_likelihood(l: &mut Likelihoods) -> Result<(f32, f32), &'static str> {
+fn cumulative_likelihood(l: &mut Likelihoods) -> Result<(f32, f32), &'static str> {
     let mut lmin = <f32 as Real>::max_value();
     let mut lcum = 0.;
     {

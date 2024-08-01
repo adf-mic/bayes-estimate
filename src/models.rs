@@ -66,7 +66,7 @@ where
 
 /// Information state.
 ///
-/// Linear representation as a information state vector and the information (symmetric positive semi-definite) matrix.
+/// Linear representation as an information state vector and the information (symmetric positive semi-definite) matrix.
 /// For a given [KalmanState] the information state I == inverse(X), i == I.x
 #[derive(PartialEq, Clone)]
 pub struct InformationState<N: RealField, D: Dim>

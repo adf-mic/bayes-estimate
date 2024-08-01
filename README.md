@@ -5,7 +5,7 @@ Probabilities are used to represent the state of a system, likelihood functions 
 In this form Bayesian inference can be applied and further related probabilities deduced. See Wikipedia for information on probability theory, Bayes theorem, Bayesian inference.
 
 For discrete systems the Bayesian formulation results in a naturally iterative data fusion solution. For dynamic systems there is a class of solutions, discrete filters,
-that combine observed outputs of the system with the system's dynamic model. An estimator computes a estimate of the systems state with each observation of the system.
+that combine observed outputs of the system with the system's dynamic model. An estimator computes an estimate of the systems state with each observation of the system.
 Linear estimators such as the Kalman Filter are commonly applied.
 
 Bayes+Estimate is an open source library for Rust. The library implements a wide variety of numerical algorithms for Bayesian estimation of discrete systems.

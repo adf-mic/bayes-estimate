@@ -6,20 +6,20 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, U1, U2};
 use nalgebra::{Const, Dim, DimName, Dyn};
 use nalgebra::{OMatrix, RealField, Vector2};
 
-trait GenricDim<D: Dim> {
+trait GenericDim<D: Dim> {
     fn dim(&self) -> D;
 }
 
 struct UseU1 {}
 struct UseU2 {}
 
-impl GenricDim<U1> for UseU1 {
+impl GenericDim<U1> for UseU1 {
     fn dim(&self) -> U1 {
         Const::<1>
     }
 }
 
-impl GenricDim<U2> for UseU2 {
+impl GenericDim<U2> for UseU2 {
     fn dim(&self) -> U2 {
         Const::<2>
     }

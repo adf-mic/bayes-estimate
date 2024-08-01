@@ -81,7 +81,7 @@ fn simple_ud() {
 #[test]
 fn rtheta_ud() {
     let expect_x = vector![0.043498, 0.092671, 0.121334];
-    // UD is restricted to uncorrelated observation noise when the observation model is non linear
+    // UD is restricted to uncorrelated observation noise when the observation model is non-linear
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,

@@ -7,7 +7,7 @@
 //! d is diagonal
 //!
 //! # Matrix condition
-//! The reciprocal condition number 'rcond' is is easily computed from the 'd' factors as a measure of the conditioning
+//! The reciprocal condition number 'rcond' is easily computed from the 'd' factors as a measure of the conditioning
 //! of the matrix.
 //! # Storage
 //! UD format of UdU' factor
@@ -42,7 +42,7 @@ impl<N: Copy + RealField> UDU<N> {
     where
         DefaultAllocator: Allocator<R, C>,
     {
-        rcond::rcond_symetric(&UD)
+        rcond::rcond_symmetric(&UD)
     }
 
     /// Estimate the reciprocal condition number for inversion of the original PSD matrix for which U is the factor UU'
@@ -53,7 +53,7 @@ impl<N: Copy + RealField> UDU<N> {
         DefaultAllocator: Allocator<R, C>,
     {
         assert_eq!(UC.nrows(), UC.nrows());
-        let rcond = rcond::rcond_symetric(&UC);
+        let rcond = rcond::rcond_symmetric(&UC);
         // Square to get rcond of original matrix, take care to propagate rcond's sign!
         if rcond < self.zero {
             -(rcond * rcond)
@@ -173,7 +173,7 @@ impl<N: Copy + RealField> UDU<N> {
     /// Inversion on d and U is separate: inv(U)*inv(d)*inv(U') = inv(U'dU) NOT EQUAL inv(UdU')
     ///
     /// Lower triangle of UD is ignored and unmodified,
-    /// Only diagonal part d can be singular (zero elements), inverse is computed of all elements other then singular.
+    /// Only diagonal part d can be singular (zero elements), inverse is computed of all elements other than singular.
     ///
     /// Reference: G+A p.223
     ///
@@ -266,9 +266,8 @@ impl<N: Copy + RealField> UDU<N> {
     /// Reference: G+A p.223
     ///
     /// In place computation uses simple structure of solution due to triangular zero elements.
-    ///  Defn: R = (U' d) row i , C = U column j  -> M(i,j) = R dot C,
-    /// However M(i,j) only dependent R(k<=i), C(k<=j) due to zeros.
-    /// Therefore in place multiple sequences such k < i <= j
+    ///  Definition: R = (U' d) row i , C = U column j  -> M(i,j) = R dot C,
+    /// Therefore, M(i,j) only dependent R(k<=i), C(k<=j) due to zeros.
     ///
     /// Input: U'dU factorisation (UD format)
     ///

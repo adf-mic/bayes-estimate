@@ -119,7 +119,7 @@ where
     /// Linear information predict.
     ///
     /// The numerical solution takes particular care to avoid invertibility requirements for the noise.
-    /// Therefore both zero noises q and zeros in the couplings G can be used.
+    /// Therefore, both zero noises q and zeros in the couplings G can be used.
     pub fn predict_linear<QD: Dim>(
         &mut self,
         pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
@@ -140,7 +140,7 @@ where
         }
 
         // invert B, the additive noise
-        let brcond = rcond::rcond_symetric(&B);
+        let brcond = rcond::rcond_symmetric(&B);
         rcond::check_positive(brcond, "(G'invFx'.I.inv(Fx).G + inv(Q)) not PD")?;
         B = B.cholesky().ok_or("B not PD")?.inverse();
 

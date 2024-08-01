@@ -221,6 +221,6 @@ where
             UU.push(&self.x - &sigmaCol);
         }
 
-        Ok((UU, rcond::rcond_symetric(&self.X)))
+        Ok((UU, rcond::rcond_symmetric(&self.X)))
     }
 }

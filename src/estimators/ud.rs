@@ -110,7 +110,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
         let rows = state.x.nrows();
         let mut UD = state.X.clone();
         let rcond = udu.UdUfactor(&mut UD, rows);
-        rcond::check_non_negativ(rcond, "X not PSD")?;
+        rcond::check_non_negative(rcond, "X not PSD")?;
 
         Ok(UDState { x: state.x, UD, udu })
     }
@@ -158,7 +158,7 @@ impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
         let udu = UDU::new();
         let mut ud: OMatrix<N, D, D> = correlated.Q.clone_owned();
         let rcond = udu.UdUfactor(&mut ud, correlated.Q.nrows());
-        rcond::check_non_negativ(rcond, "Q not PSD")?;
+        rcond::check_non_negative(rcond, "Q not PSD")?;
 
         Ok(CorrelatedFactorNoise { UD: ud })
     }
@@ -313,7 +313,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         // Predict UD from model
         let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q)
             .unwrap_or(self.udu.minus_one);
-        rcond::check_non_negativ(rcond, "X not PSD").map(|()| rcond)
+        rcond::check_non_negative(rcond, "X not PSD").map(|()| rcond)
     }
 
     pub fn observe_innovation_use_scratch<ZD: Dim>(

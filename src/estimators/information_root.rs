@@ -193,7 +193,7 @@ where
         DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
             + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     {
-        // Require Root of correlated predict noise (may be semi-definite)
+        // Require Root of correlated predict noise (maybe semi-definite)
         let mut Gqr = noise.G.clone();
 
         for qi in 0..noise.q.nrows() {

@@ -15,7 +15,7 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
 /// Determine the reciprocal condition number of a symmetric matrix.
 ///
 /// The 'rcond' is simply the minimum diagonal element / maximum diagonal element. A NaN result a negative result.
-pub fn rcond_symetric<N: Copy + RealField, R: Dim, C: Dim>(sm: &OMatrix<N, R, C>) -> N
+pub fn rcond_symmetric<N: Copy + RealField, R: Dim, C: Dim>(sm: &OMatrix<N, R, C>) -> N
 where
     DefaultAllocator: Allocator<R, C>,
 {
@@ -107,7 +107,7 @@ pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<(), &str>
 /// Checks the reciprocal condition number is >= 0 .
 ///
 /// IEC 559 NaN values are never true
-pub fn check_non_negativ<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
+pub fn check_non_negative<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
     if rcond >= N::zero() {
         Ok(())
     } else {

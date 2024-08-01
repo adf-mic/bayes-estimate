@@ -8,7 +8,7 @@ use bayes_estimate::models::{ExtendedLinearObserver, ExtendedLinearPredictor, Ka
 use bayes_estimate::noise::CorrelatedNoise;
 
 fn main() {
-    // Setup the initial state and covariance
+    // Se tup the initial state and covariance
     let mut estimate = KalmanState {
         x: Vector1::new(10.), // initially at 10
         X: Matrix1::new(0.),  // with no uncertainty

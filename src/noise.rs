@@ -8,7 +8,7 @@ use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, DimMin, OMatr
 
 use crate::cholesky::UDU;
 use crate::matrix;
-use crate::linalg::rcond::check_non_negativ;
+use crate::linalg::rcond::check_non_negative;
 
 /// Additive noise.
 ///
@@ -91,7 +91,7 @@ where
         let mut uc = correlated.Q.clone();
         let udu = UDU::new();
         let rcond = udu.UCfactor_n(&mut uc, correlated.Q.nrows());
-        check_non_negativ(rcond, "Q not PSD")?;
+        check_non_negative(rcond, "Q not PSD")?;
         uc.fill_lower_triangle(N::zero(), 1);
 
         Ok(CoupledNoise {
@@ -118,7 +118,7 @@ mod tests {
     /// Simply make sure non semi-definite correlated noise cannot be factorised
     #[test]
     #[should_panic(expected = "Q not PSD")]
-    fn correlated_not_semidefinite() {
+    fn correlated_not_semi_definite() {
         CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 1., 1., 1.) }).unwrap();
     }
 }

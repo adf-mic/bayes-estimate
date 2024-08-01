@@ -67,7 +67,7 @@ where
     ) where
         DefaultAllocator: Allocator<D, U1> + Allocator<U1>;
 
-    /// Observation with correlected noise
+    /// Observation with correlated noise
     fn observe_any(
         &mut self,
         z: &OVector<f64, ZD>,
