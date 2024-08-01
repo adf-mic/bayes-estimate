@@ -4,7 +4,7 @@
 //!
 //! Linear noise models are represented as structs.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, DimMin, OMatrix, OVector, RealField};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::cholesky::UDU;
 use crate::matrix;
@@ -62,8 +62,6 @@ where
 
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
     pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self
-    where
-        D: DimMin<D>
     {
         CorrelatedNoise{ Q: OMatrix::from_diagonal(&uncorrelated.q) }
     }
