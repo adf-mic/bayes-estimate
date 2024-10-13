@@ -78,7 +78,7 @@ where
         // Information state
         self.i = &self.I * x_pred;
 
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -108,7 +108,7 @@ where
         let info = self.observe_info(hx, &noise_inv, &(s + hx * x));
         self.add_information(&info);
 
-        return Ok(());
+        Ok(())
     }
 }
 
