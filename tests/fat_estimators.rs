@@ -298,7 +298,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for FatUDState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         self.ud.state()
     }
 }
@@ -307,7 +307,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for FatUDState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         self.ud.kalman_state()
     }
 }
@@ -448,7 +448,7 @@ impl<'a, N: FromPrimitive + RealField, D: Dim> Estimator<N, D> for FatSampleStat
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         self.sample.state.state()
     }
 }
@@ -457,7 +457,7 @@ impl<'a, N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D> for 
 where
     DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
 {
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         self.sample.state.kalman_state()
     }
 }

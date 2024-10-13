@@ -19,7 +19,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         Ok(self.x.clone())
     }
 }
@@ -39,7 +39,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         Ok(self.clone())
     }
 }
@@ -48,12 +48,12 @@ impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for KalmanState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn predict(
+    fn predict<'e>(
         &mut self,
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &str> {
+    ) -> Result<(), &'e str> {
         self.x = x_pred.clone();
         // X = Fx.X.FX' + Q
         self.X.quadform_tr(N::one(), &fx, &self.X.clone(), N::zero());
@@ -72,12 +72,12 @@ where
         + Allocator<D>
         + Allocator<ZD>,
 {
-    fn observe_innovation(
+    fn observe_innovation<'e>(
         &mut self,
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &str> {
+    ) -> Result<(), &'e str> {
         // S = Hx.X.Hx' + Q
         let mut S = noise.Q.clone();
         S.quadform_tr(N::one(), hx, &self.X, N::one());

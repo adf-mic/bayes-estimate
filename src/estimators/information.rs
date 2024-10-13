@@ -22,7 +22,7 @@ impl<N: RealField, D: Dim> Estimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
     }
 }
@@ -46,7 +46,7 @@ impl<N: RealField, D: Dim> KalmanEstimator<N, D> for InformationState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         // Covariance
         let X = self.I.clone().cholesky().ok_or("Y not PD")?.inverse();
         // State
@@ -60,12 +60,12 @@ impl<N: RealField, D: Dim> ExtendedLinearPredictor<N, D> for InformationState<N,
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn predict(
+    fn predict<'e>(
         &mut self,
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &str> {
+    ) -> Result<(), &'e str> {
         // Covariance
         let mut X = self.I.clone().cholesky().ok_or("I not PD in predict")?.inverse();
 
@@ -92,13 +92,13 @@ where
         + Allocator<D>
         + Allocator<ZD>,
 {
-    fn observe_innovation(
+    fn observe_innovation<'e>(
         &mut self,
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &str> {
-        let x = self.state().unwrap();
+    ) -> Result<(), &'e str> {
+        let x = self.state()?;
         let noise_inv = noise
             .Q
             .clone()
@@ -120,11 +120,11 @@ where
     ///
     /// The numerical solution takes particular care to avoid invertibility requirements for the noise.
     /// Therefore, both zero noises q and zeros in the couplings G can be used.
-    pub fn predict_linear<QD: Dim>(
+    pub fn predict_linear<'e, QD: Dim>(
         &mut self,
         pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'e str>
     where
         DefaultAllocator:
             Allocator<QD, QD> + Allocator<D, QD> + Allocator<QD, D> + Allocator<QD>,

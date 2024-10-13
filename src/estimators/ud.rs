@@ -58,7 +58,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         fx: &OMatrix<N, D, D>,
         x_pred: &OVector<N, D>,
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
         where
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<DimSum<D, QD>, U1> + Allocator<D, QD> + Allocator<QD>,
@@ -77,7 +77,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
         where
             DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {
@@ -90,7 +90,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
     where
         DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
     }
 }
@@ -123,7 +123,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
     /// Derive the KalmanState from the UDState.
     ///
     /// The covariance matrix X is recomposed from U.d.U' in the UD matrix.
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         // assign elements of common left block of M into X
         let x_shape = self.x.shape_generic().0;
 
@@ -180,7 +180,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         hx: &OMatrix<N, ZD, D>,
         h_normalize: fn(&mut OVector<N, ZD>, &OVector<N, ZD>),
         noise_factor: &CorrelatedFactorNoise<N, ZD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
         where
             DefaultAllocator: Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<ZD>,
     {
@@ -303,7 +303,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
         where
             D: DimAdd<QD>,
             DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
@@ -322,7 +322,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
         where
             DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {

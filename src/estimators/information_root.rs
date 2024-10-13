@@ -58,7 +58,7 @@ impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
     where
         DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    pub fn information_state(&self) -> Result<InformationState<N, D>, &str> {
+    pub fn information_state<'e>(&self) -> Result<InformationState<N, D>, &'e str> {
         // Information, I = R.R'
         let I = self.R.tr_mul(&self.R);
         let x = self.state()?;
@@ -73,7 +73,7 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for InformationRootState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn state(&self) -> Result<OVector<N, D>, &str> {
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         self.kalman_state().map(|res| res.x)
     }
 }
@@ -102,7 +102,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for InformationRootState
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str> {
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         let shape = self.R.shape_generic();
         let mut RI = OMatrix::identity_generic(shape.0, shape.1);
         self.R.solve_upper_triangular_mut(&mut RI);
@@ -130,12 +130,12 @@ where
     DefaultAllocator: Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>>
         + Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
 {
-    fn observe_innovation(
+    fn observe_innovation<'e>(
         &mut self,
         s: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &str> {
+    ) -> Result<(), &'e str> {
         let udu = UDU::new();
         let mut QI = noise.Q.clone();
         let rcond = udu.UCfactor_n(&mut QI, s.nrows());
@@ -156,7 +156,7 @@ where
         x_pred: &OVector<N, D>,
         fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<(), &str>
+    ) -> Result<(), &'static str>
     where
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
@@ -182,7 +182,7 @@ where
         x_pred: &OVector<N, D>,
         fx_inv: &OMatrix<N, D, D>, // Inverse of linear prediction model Fx
         noise: &CoupledNoise<N, D, QD>,
-    ) -> Result<N, &str>
+    ) -> Result<N, &'static str>
     where
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
@@ -229,12 +229,12 @@ where
         return Ok(UDU::new().UCrcond(&self.R)); // compute rcond of result
     }
 
-    pub fn observe_info<ZD: Dim>(
+    pub fn observe_info<'e, ZD: Dim>(
         &mut self,
         z: &OVector<N, ZD>,
         hx: &OMatrix<N, ZD, D>,
         noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
-    ) -> Result<(), &str>
+    ) -> Result<(), &'e str>
     where
         DefaultAllocator: Allocator<D, D>
             + Allocator<ZD, D>

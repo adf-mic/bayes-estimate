@@ -15,7 +15,7 @@ where
     DefaultAllocator: Allocator<D>,
 {
     /// The estimator's estimate of the system's state.
-    fn state(&self) -> Result<OVector<N, D>, &str>;
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str>;
 }
 
 /// A functional state predictor.
@@ -87,7 +87,7 @@ where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// The estimator's estimate of the system's KalmanState.
-    fn kalman_state(&self) -> Result<KalmanState<N, D>, &str>;
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str>;
 }
 
 /// An extended linear predictor.
@@ -98,12 +98,12 @@ where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Uses a non-linear state prediction with linear estimation model and additive noise.
-    fn predict(
+    fn predict<'e>(
         &mut self,
         x_pred: &OVector<N, D>,
         Fx: &OMatrix<N, D, D>, // State transition matrix
         noise: &CorrelatedNoise<N, D>,
-    ) -> Result<(), &str>;
+    ) -> Result<(), &'e str>;
 }
 
 /// An extended linear observer.
@@ -114,10 +114,10 @@ where
     DefaultAllocator: Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<ZD>,
 {
     /// Uses a non-linear state observation with linear estimation model and additive noise.
-    fn observe_innovation(
+    fn observe_innovation<'e>(
         &mut self,
         s: &OVector<N, ZD>,
         Hx: &OMatrix<N, ZD, D>, // Observation matrix
         noise: &CorrelatedNoise<N, ZD>,
-    ) -> Result<(), &str>;
+    ) -> Result<(), &'e str>;
 }
