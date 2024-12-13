@@ -10,13 +10,10 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
-use std::iter::StepBy;
-
-use nalgebra::{allocator::Allocator, DefaultAllocator, storage::Storage};
+use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
-use nalgebra::{Matrix, Scalar};
+use nalgebra::Matrix;
 use nalgebra::{OMatrix, OVector, RealField};
-use nalgebra::iter::MatrixIter;
 use num_traits::FromPrimitive;
 use rand::RngCore;
 
@@ -544,15 +541,5 @@ where
         };
 
         Ok(())
-    }
-}
-
-trait Diagonal<N: Scalar, R: Dim, C: Dim, S: Storage<N, R, C>> {
-    fn diagonal_iter(&self) -> StepBy<MatrixIter<N, R, C, S>>;
-}
-
-impl<N: Scalar, R: Dim, C: Dim, S: Storage<N, R, C>> Diagonal<N, R, C, S> for Matrix<N, R, C, S> {
-    fn diagonal_iter(&self) -> StepBy<MatrixIter<N, R, C, S>> {
-        self.iter().step_by(self.nrows() + 1)
     }
 }
