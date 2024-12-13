@@ -139,7 +139,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
 
 /// Additive noise.
 ///
-/// Noise represented as a the noise covariance as a factorised UdU' matrix.
+/// Noise represented as the noise covariance as a factorised UdU' matrix.
 pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
     where
         DefaultAllocator: Allocator<D, D>,
@@ -468,7 +468,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         self.UD.fill_lower_triangle(N::zero(), 1);
 
         // Estimate the reciprocal condition number from upper triangular part
-        return Ok(UDU::UdUrcond(&self.UD))
+        Ok(UDU::UdUrcond(&self.UD))
     }
 
     /// Linear UD factorisation update from \[Bierman\] p.100.
@@ -531,6 +531,6 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         scratch.w.copy_from(&(&scratch.b * gamma));
 
         // Estimate the reciprocal condition number from upper triangular part
-        return Ok(UDU::UdUrcond(&self.UD))
+        Ok(UDU::UdUrcond(&self.UD))
     }
 }

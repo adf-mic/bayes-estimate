@@ -17,7 +17,7 @@ fn main() {
     // And a numeric type
     type N = f64;
 
-    // Setup the initial position to be in a box 1000 by 1000
+    // Set up the initial position to be in a box 1000 by 1000
     let range1000 = rand_distr::Uniform::new(0., 1000.);
     let mut samples: sir::Samples<N, U2> = vec![];
     for _i in 0..10000 {

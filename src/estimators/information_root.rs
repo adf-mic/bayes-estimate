@@ -142,7 +142,7 @@ where
         rcond::check_positive(rcond, "Q not PD")?;
         udu.UTinverse(&mut QI).unwrap(); // check_positive should prevent singular
 
-        let x = self.state().unwrap(); // state is always defined
+        let x = self.state()?; // state is always defined
         self.observe_info(&(s + hx * x), hx, &QI)
     }
 }
@@ -226,7 +226,7 @@ where
 
         self.r = &self.R * x_pred; // compute r from x_pred
 
-        return Ok(UDU::new().UCrcond(&self.R)); // compute rcond of result
+        Ok(UDU::new().UCrcond(&self.R)) // compute rcond of result
     }
 
     pub fn observe_info<'e, ZD: Dim>(

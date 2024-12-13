@@ -45,7 +45,7 @@ where
         + Allocator<ZD>,
 {
     fn dim(&self) -> D {
-        return Estimator::state(self).unwrap().shape_generic().0;
+        Estimator::state(self).unwrap().shape_generic().0
     }
 
     fn allow_error_by(&self) -> f64 {
@@ -152,11 +152,11 @@ where
     DefaultAllocator: Allocator<D, ZD>,
 {
     fn dim(&self) -> D {
-        return self.i.shape_generic().0;
+        self.i.shape_generic().0
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let info = InformationState::try_from(state.clone()).unwrap();
+        let info = InformationState::try_from(state.clone())?;
         self.i = info.i;
         self.I = info.I;
         Ok(())
@@ -186,7 +186,7 @@ where
         H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        let mut hx = h(&self.state().unwrap());
+        let mut hx = h(&self.state()?);
         h_normalize(&mut hx, &z);
         let s = z - hx;
         ExtendedLinearObserver::observe_innovation(self, &s, H, noise)?;
@@ -236,7 +236,7 @@ where
         + Allocator<DimMinimum<DimSum<D, ZD>, DimSum<D, U1>>, DimSum<D, U1>>,
 {
     fn dim(&self) -> D {
-        return self.r.shape_generic().0;
+        self.r.shape_generic().0
     }
 
     fn trace_state(&self) {
@@ -244,7 +244,7 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let info = InformationRootState::try_from(state.clone()).unwrap();
+        let info = InformationRootState::try_from(state.clone())?;
         self.r = info.r;
         self.R = info.R;
         Ok(())
@@ -276,7 +276,7 @@ where
             + Allocator<D>
             + Allocator<U1>,
     {
-        let mut hx = h(&self.state().unwrap());
+        let mut hx = h(&self.state()?);
         h_normalize(&mut hx, &z);
         let s = z - hx;
         ExtendedLinearObserver::observe_innovation(self, &s, H, noise)?;
@@ -332,7 +332,7 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let ud_state = UDState::try_from(state.clone()).unwrap();
+        let ud_state = UDState::try_from(state.clone())?;
         self.ud = ud_state;
         Ok(())
     }
@@ -344,7 +344,7 @@ where
         F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        self.ud.predict::<QD>(F, x_pred, noise).unwrap();
+        Result::unwrap(self.ud.predict::<QD>(F, x_pred, noise));
     }
 
     fn observe_any(
@@ -358,7 +358,7 @@ where
         if self.obs_uncorrelated {
             assert_eq!(noise.Q.upper_triangle() - Matrix::from_diagonal(&noise.Q.diagonal()),
                        Matrix::zeros_generic(noise.Q.shape_generic().0, noise.Q.shape_generic().1));
-            let mut hx = h(&self.state().unwrap());
+            let mut hx = h(&self.state()?);
             h_normalize(&mut hx, &z);
             let s = z - &hx;
             let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> {
@@ -476,7 +476,7 @@ where
     DefaultAllocator: Allocator<U1, D>,
 {
     fn dim(&self) -> D {
-        return self.sample.state.s[0].shape_generic().0;
+        self.sample.state.s[0].shape_generic().0
     }
 
     fn allow_error_by(&self) -> f64 {
@@ -488,7 +488,7 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let sample_state = SampleState::from_kalman((*state).clone(), self.sample.state.s.len(), self.sample.rng).unwrap();
+        let sample_state = SampleState::from_kalman((*state).clone(), self.sample.state.s.len(), self.sample.rng)?;
         self.sample.state = sample_state;
         Ok(())
     }
@@ -528,9 +528,8 @@ where
 
         if self.kalman_roughening {
             let noise = CoupledNoise::from_correlated(&CorrelatedNoise {
-                Q: self.kalman_state().unwrap().X,
-            })
-            .unwrap();
+                Q: self.kalman_state()?.X,
+            })?;
             let mut roughener = move |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| {
                 sir::roughen_noise(s, &noise, 1., rng)
             };
