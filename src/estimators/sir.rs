@@ -274,7 +274,7 @@ pub fn standard_resampler(
         return Err("likelihoods are not numeric and cannot be resampled");
     }
 
-    return Ok((resamples, unique, lmin / lcum));
+    Ok((resamples, unique, lmin / lcum))
 }
 
 /// Systematic resample algorithm from \[2].
