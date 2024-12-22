@@ -370,7 +370,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 
         // Augment d with q, UD with G
         scratch.d
-            .rows_generic_mut(nx, q.shape_generic().0)
+            .rows_generic_mut(nx, nq_)
             .copy_from(q);
         scratch.G.copy_from(G);
 
@@ -423,12 +423,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
                 let diaginv = self.udu.one / e;
 
                 for k in 0..j {
-                    e = self.UD.row(k)
-                        .columns_generic(0, nx_)
-                        .tr_dot(&scratch.dv.rows_generic(0, nx_))
-                        + scratch.G.row(k)
-                        .columns_generic(0, nq_)
-                        .tr_dot(&scratch.dv.rows_generic(nx, nq_));
+                    e = self.calce(&scratch, nx_, nq_, k);
                     e *= diaginv;
                     self.UD[(j, k)] = e;
 
@@ -446,12 +441,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
                 // diaginv = 1 / e is infinite
 
                 for k in 0..j {
-                    e = self.UD.row(k)
-                        .columns_generic(0, nx_)
-                        .tr_dot(&scratch.dv.rows_generic(0, nx_))
-                        + scratch.G.row(k)
-                        .columns_generic(0, nq_)
-                        .tr_dot(&scratch.dv.rows_generic(nx, nq_));
+                    e = self.calce(&scratch, nx_, nq_, k);
                     if e != self.udu.zero {
                         return Err(());
                     }
@@ -469,6 +459,20 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 
         // Estimate the reciprocal condition number from upper triangular part
         Ok(UDU::UdUrcond(&self.UD))
+    }
+
+    // MWG-S calculation of 'e' from for a UD row k
+    fn calce<QD: Dim>(&self, scratch: & PredictScratch<N, D, QD>, nx_: D, nq_: QD, k: usize) -> N
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
+    {
+        self.UD.row(k)
+            .columns_generic(0, nx_)
+            .tr_dot(&scratch.dv.rows_generic(0, nx_))
+            + scratch.G.row(k)
+            .columns_generic(0, nq_)
+            .tr_dot(&scratch.dv.rows_generic(nx_.value(), nq_))
     }
 
     /// Linear UD factorisation update from \[Bierman\] p.100.
