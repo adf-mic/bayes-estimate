@@ -1,4 +1,5 @@
 #![allow(non_snake_case)]
+#![allow(non_upper_case_globals)]
 
 //! Test the numerical operations of estimator implementations.
 //!
@@ -10,7 +11,7 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{Const, DefaultAllocator, Dim, Matrix3, OVector, vector};
+use nalgebra::{Const, DefaultAllocator, Dim, Matrix3, OVector, vector, Vector3};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
@@ -80,7 +81,7 @@ fn simple_ud() {
 
 #[test]
 fn rtheta_ud() {
-    let expect_x = vector![0.043498, 0.092671, 0.121334];
+    let expect_x = vector![0.057273, 0.092775, 0.121280];
     // UD is restricted to uncorrelated observation noise when the observation model is non-linear
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
@@ -100,11 +101,11 @@ fn simple_unscented() {
 
 #[test]
 fn rtheta_unscented() {
-    let expect_x = vector!(0.047163, 0.092084, 0.124233);
-    let expect_X = Matrix3::new(
-        0.014372, 0.000142, 0.009505,
-        0.,       0.000357, 0.000439,
-        0.,       0.,       0.016912
+    const expect_x: Vector3<f64> = vector!(0.057001, 0.092166, 0.121097);
+    const expect_X: Matrix3<f64> = Matrix3::new(
+        0.009389, 0.000101, 0.008025,
+        0.,       0.000357, 0.000427,
+        0.,       0.,       0.016931
     );
 
     rtheta::test_estimator(&mut zero_unscented(rtheta::D), expect_x, expect_X);
@@ -160,8 +161,8 @@ fn simple_sir() {
 
 #[test]
 fn rtheta_sir() {
-    let expect_x = vector!(0.050184, 0.092121, 0.299925);
-    let expect_X = Matrix3::new(
+    const expect_x: Vector3<f64> = vector!(0.050184, 0.092121, 0.299925);
+    const expect_X: Matrix3<f64> = Matrix3::new(
         0.014390, 0.000138, 0.005794,
         0.,       0.000356, 0.027531,
         0.,       0.,       0.035878
@@ -254,7 +255,7 @@ pub mod simple {
     use super::new_copy;
 
     pub const D: Const<2> = Const::<2>;
-    pub const DYN: Dyn= Dyn(2);
+    pub const DYN: Dyn = Dyn(2);
 
     const DT: f64 = 0.01;
     // Velocity noise, giving mean squared error bound
@@ -321,11 +322,7 @@ pub mod simple {
 
         let init_state: KalmanState<f64, D> = KalmanState {
             x: new_copy(d, Const::<1>, Vector2::new(1000., 1.5)),
-            X: new_copy(
-                d,
-                d,
-                Matrix2::new(I_P_NOISE.powi(2), 0.0, 0.0, I_V_NOISE.powi(2)),
-            ),
+            X: new_copy(d, d, Matrix2::new(I_P_NOISE.powi(2), 0.0, 0.0, I_V_NOISE.powi(2))),
         };
 
         est.init(&init_state).unwrap();
@@ -416,8 +413,8 @@ pub mod rtheta {
     where
         DefaultAllocator: Allocator<D>,
     {
-        let xp = x.clone();
-        // xp[0] = 0.9 * x[0] + 0.1 * x[1];
+        let mut xp = x.clone();
+        xp[0] = 0.9 * x[0] + 0.1 * x[1];
         xp
     }
 
@@ -549,10 +546,10 @@ pub mod rtheta {
         );
     }
 
-    pub const EXPECT_X_LINEAR: OVector<f64, U3> = vector![0.043426, 0.092055, 0.121143];
+    pub const EXPECT_X_LINEAR: OVector<f64, U3> = vector![0.056997, 0.092166, 0.121101];
     pub const EXPECT_XX_LINEAR: OMatrix<f64, U3, U3> = matrix![
         0.009389, 0.000102, 0.008025;
-        0.,       0.000356, 0.000427;
+        0.,       0.000357, 0.000427;
         0.,       0.,       0.016931
     ];
 
