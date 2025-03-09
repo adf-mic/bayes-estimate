@@ -236,7 +236,7 @@ pub fn standard_resampler(
     let (lmin, lcum) = cumulative_likelihood(l)?;
 
     // Sorted uniform random distribution [0..1) for each resample
-    let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32);
+    let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32).unwrap();
     let mut ur: Vec<f32> = uniform01.sample_iter(rng).take(l.len()).collect();
     ur.sort_by(|a, b| a.partial_cmp(b).unwrap());
     assert!(*ur.first().unwrap() >= 0. && *ur.last().unwrap() < 1.); // very bad if random is incorrect
@@ -299,7 +299,7 @@ pub fn systematic_resampler(
 ) -> Result<(Resamples, u32, f32), &'static str> {
     let (lmin, lcum) = cumulative_likelihood(l)?;
 
-    let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32);
+    let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32).unwrap();
 
     // Setup grid
     let glen = l.len();
