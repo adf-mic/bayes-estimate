@@ -31,6 +31,7 @@ pub fn quadform_tr<N: Copy + RealField, D1, S, R3, C3, S3, D4, S4>(
 /// Computes the quadratic form `mat = alpha * lhs * lhs.transpose() + beta * mat`.
 ///
 /// there is no 'mid'.
+#[cfg(feature = "std")]
 pub fn quadform_tr_x<N: Copy + RealField, D1, S, R3, C3, S3>(
     mat: &mut SquareMatrix<N, D1, S>,
     alpha: N,
