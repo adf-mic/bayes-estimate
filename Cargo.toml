@@ -28,4 +28,4 @@ path = "src/lib.rs"
 
 [features]
 default = ["std"]
-std = []
+std = ["nalgebra/std", "rand_core/std", "rand_distr/std", "num-traits/std"]

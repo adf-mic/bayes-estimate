@@ -13,12 +13,12 @@ use sir::SampleState;
 
 fn main() {
     // We need random numbers
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     // And a numeric type
     type N = f64;
 
     // Set up the initial position to be in a box 1000 by 1000
-    let range1000 = rand_distr::Uniform::new(0., 1000.);
+    let range1000 = rand_distr::Uniform::new(0., 1000.).unwrap();
     let mut samples: sir::Samples<N, U2> = vec![];
     for _i in 0..10000 {
         samples.push(Vector2::new(rng.sample(range1000), rng.sample(range1000)))
@@ -46,7 +46,7 @@ fn main() {
     println!("{}", draw.state.state().unwrap());
 
     // Now we have moved, with some uncertainty
-    let range20 = rand_distr::Uniform::new(-10., 10.);
+    let range20 = rand_distr::Uniform::new(-10., 10.).unwrap();
     draw.predict_sampled(|s: &Vector2<N>, rng: &mut dyn RngCore| {
         s + Vector2::new(100. + rng.sample(range20), 50. + rng.sample(range20))
     });
