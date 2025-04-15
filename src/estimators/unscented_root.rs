@@ -174,7 +174,7 @@ where
             .map(|point| h(point))
             .collect();
 
-        // Compute predicted measurement mean
+        // Compute predicted observe mean
         let predicted_mean = self.compute_mean(&predicted_obs);
 
         // Compute cross-covariance
@@ -186,28 +186,26 @@ where
             .map(|point| point - &self.x)
             .collect();
         let cross_covariance = self.compute_cross_covariance(&state_differences, &obs_diff);
-        println!("CC {:6}", cross_covariance);
 
         // Compute innovation covariance
         let mut noise_chol = noise.Q.clone_owned();
         cholesky_psd(&mut noise_chol);
         let augmented_matrix = stack![ &obs_diff[0] * self.Wc0.sqrt(), OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.W_.sqrt(),  noise_chol ];
         let sqrt_innovation_covariance = augmented_matrix.transpose().qr().r().clone_owned();
-        let zd : usize= z.nrows();
-        let S = sqrt_innovation_covariance.transpose().view((0,0), (zd,zd)).clone_owned();
-        println!("S {:6}", S);
+        let R: Matrix<N, ZD,  ZD, _> = sqrt_innovation_covariance.rows_generic(0, z.shape_generic().0);
+        let S = R.transpose();
 
         // Compute Kalman gain
         let zd = S.solve_upper_triangular(&cross_covariance.transpose()).unwrap();
-        let K = S.transpose().solve_lower_triangular(&zd).unwrap().transpose();
-        println!("K {:6}", K);
+        let K = R.solve_lower_triangular(&zd).unwrap().transpose();
 
-        // Update state and square root covariance
+        // Update state
         let innovation = z - predicted_mean;
         self.x += &K * &innovation;
-        (K * S).column_iter_mut().for_each(|ki| {
-            let mut mm = ki.clone_owned();
-            rank_one_update(&mut self.S, &mut mm, N::one().neg())
+
+        // Update square root covariance using rank 1 cholesky updates
+        (K * S).column_iter_mut().for_each(|mut ki| {
+            cholesky_rank_one_update(&mut self.S, &mut ki, N::one().neg())
         });
 
         Ok(())
@@ -287,7 +285,7 @@ where DefaultAllocator: Allocator<D, D> {
 ///
 /// This helper method is called by `rank_one_update` but also `insert_column` and `remove_column`
 /// where it is used on a square view of the decomposition
-fn rank_one_update<T: Copy + FromPrimitive + RealField, Dm, Sm, Rx, Sx>(
+fn cholesky_rank_one_update<T: Copy + FromPrimitive + RealField, Dm, Sm, Rx, Sx>(
     chol: &mut Matrix<T, Dm, Dm, Sm>,
     x: &mut Vector<T, Rx, Sx>,
     sigma: T::RealField,
