@@ -10,7 +10,7 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator};
+use nalgebra::{allocator::Allocator, DefaultAllocator, DimName};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::Matrix;
 use nalgebra::{OMatrix, OVector, RealField};
@@ -22,6 +22,7 @@ use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
+use bayes_estimate::estimators::unscented_root::UnscentedRootState;
 use bayes_estimate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, FunctionalObserver,
     FunctionalPredictor, InformationState, KalmanEstimator, KalmanState,
@@ -431,6 +432,66 @@ where
     }
 }
 
+/// Test Unscented estimator operations defined on a UnscentedRootState.
+impl<D: Dim + DimName, QD: Dim, ZD: Dim + DimName> FatEstimator<D, QD, ZD> for UnscentedRootState<f64, D>
+where
+    DefaultAllocator: Allocator<D, D>
+    + Allocator<D>
+    + Allocator<QD, QD>
+    + Allocator<D, QD>
+    + Allocator<QD>
+    + Allocator<ZD, ZD>
+    + Allocator<ZD, D>
+    + Allocator<ZD>,
+// predict_unscented
+    DefaultAllocator: Allocator<U1, D>,
+// observe_unscented
+    DefaultAllocator: Allocator<D, ZD>,
+    DefaultAllocator: Allocator<U1, ZD>,
+//
+    DefaultAllocator: Allocator<U1, U1> + Allocator<U1>,
+    DefaultAllocator: Allocator<D, U1>,
+    DefaultAllocator: Allocator<D, D>,
+{
+    fn trace_state(&self) {
+        println!("{:}", self.S);
+    }
+
+    fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
+        let alpha = 1.0f64;
+        let beta = 0.0f64;
+        let unscented_state = UnscentedRootState::from_kalman_state(state.clone(), alpha, beta);
+        self.x = unscented_state.x;
+        self.S = unscented_state.S;
+        Ok(())
+    }
+
+    fn predict_fn(
+        &mut self,
+        _x_pred: &OVector<f64, D>,
+        f: fn(&OVector<f64, D>) -> OVector<f64, D>,
+        _F: &OMatrix<f64, D, D>,
+        noise: &CoupledNoise<f64, D, QD>,
+    ) {
+        self.predict(f, &CorrelatedNoise::from_coupled(noise)).unwrap();
+    }
+
+    fn observe_any(
+        &mut self,
+        z: &OVector<f64, ZD>,
+        h: fn(&OVector<f64, D>) -> OVector<f64, ZD>,
+        h_normalize: fn(h: &mut OVector<f64, ZD>, h0: &OVector<f64, ZD>),
+        _H: &OMatrix<f64, ZD, D>,
+        noise: &CorrelatedNoise<f64, ZD>,
+    ) -> Result<(), &str> {
+        let hn = |x: &OVector<f64, D>| -> OVector<f64, ZD> {
+            let mut zp = h(x);
+            h_normalize(&mut zp, z);
+            zp
+        };
+        self.observe(&z, hn, noise)
+    }
+}
 /// Test SIR estimator operations defined on a FatSampleState.
 pub struct FatSampleState<'a, N: RealField, D: Dim>
 where

@@ -18,6 +18,7 @@ use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::UDState;
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
+use bayes_estimate::estimators::unscented_root::UnscentedRootState;
 use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
 
@@ -110,6 +111,11 @@ fn rtheta_unscented() {
 
     rtheta::test_estimator(&mut zero_unscented(rtheta::D), expect_x, expect_X);
     rtheta::test_estimator(&mut zero_unscented(rtheta::DYN), expect_x, expect_X);
+}
+
+#[test]
+fn simple_unscented_root() {
+    simple::test_estimator(&mut zero_unscented_root(simple::D));
 }
 
 #[test]
@@ -228,6 +234,13 @@ fn zero_unscented<D: Dim>(d: D) -> UnscentedDuplexState<f64, D>
     }
 }
 
+fn zero_unscented_root<D: Dim>(d: D) -> UnscentedRootState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
+{
+    UnscentedRootState::new_weights(OVector::zeros_generic(d, Const::<1>), OMatrix::zeros_generic(d, d), 1., 0.)
+}
+
 
 /// Create a Dyn or Static copy.
 fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C1>>(
@@ -244,8 +257,9 @@ where
 
 /// Simple test with linear models.
 pub mod simple {
-    use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
-    use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, Matrix2x1, OVector, Vector1, Vector2};
+    use nalgebra::Matrix2x1;
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
+    use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, OVector, Vector1, Vector2};
     use nalgebra::{Const, Dim, U1, U2};
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState};
@@ -312,6 +326,8 @@ pub mod simple {
         let additive_noise = CoupledNoise {
             q: Vector1::new(DT * ((1. - f_vv) * V_NOISE).powi(2)),
             G: new_copy(d, Const::<1>, Matrix2x1::new(0.0, 1.0)),
+            // q: Vector2::new(1e-4, DT * ((1. - f_vv) * V_NOISE).powi(2)),
+            // G: new_copy(d, Const::<2>, Matrix2::new(1.0, 0.0, 0.0, 1.0)),
         };
 
         let linear_obs_model = new_copy(Const::<1>, d, Matrix1x2::new(1.0, 0.0));
