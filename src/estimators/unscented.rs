@@ -8,7 +8,7 @@
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
@@ -56,21 +56,68 @@ impl<N: Copy + RealField> UnscentedWeights<N> {
     }
 }
 
+impl<N: Copy + RealField> UnscentedWeights<N>
+{
+    /// Computes the mean of a set of sigma points
+    pub fn mean<PD: Dim>(&self, points: &[OVector<N, PD>]) -> OVector<N, PD>
+    where DefaultAllocator: Allocator<PD> {
+        let mut pi = points.iter();
+        let mut mean = pi.next().unwrap() * self.Wm0;
+        pi.for_each(|point| mean += point * self.W_);
+        mean
+    }
+
+    /// Computes the cross-covariance of sigma points
+    pub fn cross_covariance<AD: Dim, BD: Dim>(
+        &self,
+        a: &[OVector<N, AD>],
+        b: &[OVector<N, BD>],
+    ) -> OMatrix<N, AD, BD> where DefaultAllocator: Allocator<AD> + Allocator<BD> + Allocator<U1, BD> + Allocator<AD, BD> {
+        let mut zipi = a.iter().zip(b);
+        let point0 = zipi.next().unwrap();
+        let mut cc = point0.0 * point0.1.transpose() * self.Wc0;
+        zipi.for_each(|point| cc += point.0 * point.1.transpose() * self.W_);
+        cc
+    }
+
+}
+
+
+impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D>
+for UnscentedState<N, D>
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
+{
+    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
+        Ok(self.kalman.x.clone())
+    }
+}
+
+impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
+for UnscentedState<N, D>
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
+{
+    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
+        Ok(self.kalman.clone())
+    }
+}
+
 impl<N: Copy + RealField, D: Dim> UnscentedState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn from_kalman_state(state: KalmanState<N, D>, alpha: N, beta: N) -> Result<Self, &'static str> {
-        let xx = state.x.nrows();
+        let d = state.x.nrows();
 
         Ok(UnscentedState {
             kalman: state,
-            w: UnscentedWeights::new_weights(xx, alpha, beta)
+            w: UnscentedWeights::new_weights(d, alpha, beta)
         })
     }
 
     /// Generates sigma points from the current state and square root covariance
-    fn generate_sigma_points(&self) -> Result<Vec<OVector<N, D>>, &'static str> {
+    fn sigma_points(&self) -> Result<Vec<OVector<N, D>>, &'static str> {
         let d = self.kalman.x.nrows();
         let mut sigma_points = Vec::with_capacity(2 * d + 1);
 
@@ -91,28 +138,6 @@ where
         Ok(sigma_points)
     }
 
-    /// Computes the mean of a set of sigma points
-    fn compute_mean<PD: Dim>(&self, points: &[OVector<N, PD>]) -> OVector<N, PD>
-    where DefaultAllocator: Allocator<PD> {
-        let mut pi = points.iter();
-        let mut mean = pi.next().unwrap() * self.w.Wm0;
-        pi.for_each(|point| mean += point * self.w.W_);
-        mean
-    }
-
-    /// Computes the cross-covariance of sigma points
-    fn compute_cross_covariance<AD: Dim, BD: Dim>(
-        &self,
-        a: &[OVector<N, AD>],
-        b: &[OVector<N, BD>],
-    ) -> OMatrix<N, AD, BD> where DefaultAllocator: Allocator<AD> + Allocator<BD> + Allocator<Const<1>, BD> + Allocator<AD, BD> {
-        let mut zipi = a.iter().zip(b);
-        let point0 = zipi.next().unwrap();
-        let mut cc = point0.0 * point0.1.transpose() * self.w.Wc0;
-        zipi.for_each(|point| cc += point.0 * point.1.transpose() * self.w.W_);
-        cc
-    }
-
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
@@ -127,7 +152,7 @@ where
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         // Generate sigma points
-        let sigma_points = self.generate_sigma_points()?;
+        let sigma_points = self.sigma_points()?;
 
         // Predict sigma points through the predict model
         let predict_points: Vec<OVector<N, D>> = sigma_points.iter()
@@ -135,14 +160,14 @@ where
             .collect();
 
         // Compute predicted state mean
-        self.kalman.x = self.compute_mean(&predict_points);
+        self.kalman.x = self.w.mean(&predict_points);
 
         // Compute predicted covariance
         let point_diff: Vec<OVector<N, D>> = predict_points.iter()
             .map(|point| point - &self.kalman.x)
             .collect();
         // State covariance with additive noise
-        self.kalman.X = self.compute_cross_covariance(&point_diff, &point_diff) + &noise.Q;
+        self.kalman.X = self.w.cross_covariance(&point_diff, &point_diff) + &noise.Q;
 
         Ok(())
     }
@@ -168,7 +193,7 @@ where
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str> {
         // Generate sigma points
-        let sigma_points = self.generate_sigma_points()?;
+        let sigma_points = self.sigma_points()?;
 
         // Propagate sigma points through the observe model
         let predicted_obs: Vec<OVector<N, ZD>> = sigma_points.iter()
@@ -176,7 +201,7 @@ where
             .collect();
 
         // Compute predicted observe mean
-        let predicted_mean= self.compute_mean(&predicted_obs);
+        let predicted_mean= self.w.mean(&predicted_obs);
 
         // Compute cross-covariance
         let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
@@ -188,13 +213,13 @@ where
             .collect();
 
         // Innovation covariance
-        let S = self.compute_cross_covariance(&obs_diff, &obs_diff) + &noise.Q;
+        let S = self.w.cross_covariance(&obs_diff, &obs_diff) + &noise.Q;
 
         // Inverse innovation covariance
         let SI = S.clone().cholesky().ok_or("S not PD in observe")?.inverse();
 
         // Kalman gain, X*Hx'*SI
-        let W = self.compute_cross_covariance(&state_differences, &obs_diff) * SI;
+        let W = self.w.cross_covariance(&state_differences, &obs_diff) * SI;
 
         // State update
         self.kalman.x += &W * (z - h(&self.kalman.x));
@@ -202,25 +227,5 @@ where
         self.kalman.X.quadform_tr(N::one().neg(), &W, &S, N::one());
 
         Ok(())
-    }
-}
-
-impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D>
-for UnscentedState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
-{
-    fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
-        Ok(self.kalman.x.clone())
-    }
-}
-
-impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanEstimator<N, D>
-    for UnscentedState<N, D>
-where
-    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
-{
-    fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
-        Ok(self.kalman.clone())
     }
 }

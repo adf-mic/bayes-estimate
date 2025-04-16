@@ -10,7 +10,7 @@
 //! estimate of the distribution. The transforms can be optimised for particular functions using parameterized weights.
 //! See: Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 
-use nalgebra::{allocator::Allocator, stack, Const, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
+use nalgebra::{allocator::Allocator, stack, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise};
@@ -68,7 +68,7 @@ where
     }
 
     /// Generates sigma points from the current state and square root covariance
-    fn generate_sigma_points(&self) -> Vec<OVector<N, D>> {
+    fn sigma_points(&self) -> Vec<OVector<N, D>> {
         let d = self.x.nrows();
         let mut sigma_points = Vec::with_capacity(2 * d + 1);
 
@@ -82,28 +82,6 @@ where
             sigma_points.push(&self.x - &sigmaCol);
         }
         sigma_points
-    }
-
-    /// Computes the mean of a set of sigma points
-    fn compute_mean<PD: Dim>(&self, points: &[OVector<N, PD>]) -> OVector<N, PD>
-    where DefaultAllocator: Allocator<PD> {
-        let mut pi = points.iter();
-        let mut mean = pi.next().unwrap() * self.w.Wm0;
-        pi.for_each(|point| mean += point * self.w.W_);
-        mean
-    }
-
-    /// Computes the cross-covariance of sigma points
-    fn compute_cross_covariance<AD: Dim, BD: Dim>(
-        &self,
-        a: &[OVector<N, AD>],
-        b: &[OVector<N, BD>],
-    ) -> OMatrix<N, AD, BD> where DefaultAllocator: Allocator<AD> + Allocator<BD> + Allocator<Const<1>, BD> + Allocator<AD, BD> {
-        let mut zipi = a.iter().zip(b);
-        let point0 = zipi.next().unwrap();
-        let mut cc = point0.0 * point0.1.transpose() * self.w.Wc0;
-        zipi.for_each(|point| cc += point.0 * point.1.transpose() * self.w.W_);
-        cc
     }
 
 }
@@ -122,7 +100,7 @@ where
         DefaultAllocator: Allocator<QD> + Allocator<D, QD>
     {
         // Generate sigma points
-        let sigma_points = self.generate_sigma_points();
+        let sigma_points = self.sigma_points();
 
         // Predict sigma points through the predict model
         let predict_points: Vec<OVector<N, D>> = sigma_points.iter()
@@ -130,7 +108,7 @@ where
             .collect();
 
         // Compute predicted state mean
-        self.x = self.compute_mean(&predict_points);
+        self.x = self.w.mean(&predict_points);
 
         // Compute predicted square root covariance
         let point_diff: Vec<OVector<N, D>> = predict_points.iter()
@@ -187,7 +165,7 @@ where
         + Allocator<ZD, ZD>
     {
         // Generate sigma points
-        let sigma_points = self.generate_sigma_points();
+        let sigma_points = self.sigma_points();
 
         // Propagate sigma points through the observe model
         let predicted_obs: Vec<OVector<N, ZD>> = sigma_points.iter()
@@ -195,7 +173,7 @@ where
             .collect();
 
         // Compute predicted observe mean
-        let predicted_mean= self.compute_mean(&predicted_obs);
+        let predicted_mean= self.w.mean(&predicted_obs);
 
         // Compute cross-covariance
         let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
@@ -205,7 +183,7 @@ where
         let state_differences: Vec<OVector<N, D>> = sigma_points.iter()
             .map(|point| point - &self.x)
             .collect();
-        let cross_covariance = self.compute_cross_covariance(&state_differences, &obs_diff);
+        let cross_covariance = self.w.cross_covariance(&state_differences, &obs_diff);
 
         // Compute innovation covariance
         let augmented_matrix = stack![ OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
