@@ -50,8 +50,8 @@ where
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         // Create unscented distribution
-        let x_kappa = N::from_usize(self.kalman.x.nrows()).unwrap() + self.kappa;
-        let (mut UU, _rcond) = self.kalman.to_unscented_duplex(x_kappa)?;
+        let nu = N::from_usize(self.kalman.x.nrows()).unwrap() + self.kappa;
+        let (mut UU, _rcond) = self.kalman.to_unscented_duplex(nu)?;
 
         // Predict points of XX using supplied predict model
         for c in 0..UU.len() {

@@ -8,4 +8,5 @@ pub mod sir;
 pub mod ud;
 #[cfg(feature = "std")]
 pub mod unscented_duplex;
+#[cfg(feature = "std")]
 pub mod unscented_root;

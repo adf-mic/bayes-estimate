@@ -15,7 +15,8 @@ The following linear estimator are implemented for linear or linearised models:
 * **information** representing the inverse form of state allows the additive properties of information to be used.
 * **information_root** square root factorised form of information for better numerics.
 * **ud** UdU' factorised form of covariance for better numerics.
-* **unscented** used 'unscented' transform to better deal with non-linear models.
+* **unscented** uses 'unscented' transform to better deal with non-linear models.
+* **unscented_root** cholesky factorised form of covariance using 'unscented' transform to better deal with non-linear models.
 
 A Sampling Importance Resampling estimator is implemented for use where linearised models are not appropriate:
 * **sir** a Sampling Importance Resampling (or weighted bootstrap) estimator.
@@ -32,7 +33,7 @@ The library supports no_std operation.
 
 This work is based on my Bayes++ C++ Bayesian estimation library. See http://bayesclasses.sourceforge.net/Bayes++.html
 
-Copyright (c) 2020 Michael Stevens
+Copyright (c) 2025 Michael Stevens
 
 # Licensing
 

@@ -253,7 +253,7 @@ fn zero_unscented_root<D: Dim>(d: D) -> UnscentedRootState<f64, D>
 where
     DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
 {
-    UnscentedRootState{ x: OVector::zeros_generic(d, Const::<1>), S: OMatrix::zeros_generic(d, d), w: UnscentedWeights::new_weights(d.value(),1., 0.) }
+    UnscentedRootState{ x: OVector::zeros_generic(d, Const::<1>), S: OMatrix::zeros_generic(d, d), w: UnscentedWeights::new_weights(d.value(),1., 2.) }
 }
 
 

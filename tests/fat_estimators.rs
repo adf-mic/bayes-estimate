@@ -461,8 +461,8 @@ where
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
         let alpha = 1.0f64;
-        let beta = 0.0f64;
-        let unscented_state = UnscentedRootState::from_kalman_state(state.clone(), alpha, beta);
+        let beta = 2.0f64;
+        let unscented_state = UnscentedRootState::from_kalman_state(state.clone(), alpha, beta)?;
         self.x = unscented_state.x;
         self.S = unscented_state.S;
         Ok(())
