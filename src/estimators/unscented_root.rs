@@ -1,18 +1,20 @@
 #![allow(non_snake_case)]
 
 //! Square-root covariance with unscented transform state estimation.
+//! NOTE Experimental, the implementation has not yet been verified to produce correct results.
 //!
-//! * Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 //! A discrete Bayesian estimator that uses state with a square-root state covariance representation of the system.
 //!
-//! The 'unscented' transform is used for non-linear state predictions and observations.
-//! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
-//! estimate of the distribution. The transforms can be optimised for particular functions using paramterise weights.
+//! The Julier-Uhlmann 'unscented' transform is used for non-linear state predictions and observations.
+//! The transform evaluates the non-linear predict and observe functions at 'sigma' points about the mean to provide an
+//! estimate of the distribution. The transforms can be optimised for particular functions using parameterized weights.
+//! See: Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 
 use nalgebra::{allocator::Allocator, stack, Const, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise};
+use crate::estimators::unscented::UnscentedWeights;
 use num_traits::FromPrimitive;
 
 /// 'unscented' square root state estimation.
@@ -26,39 +28,6 @@ where
     pub S: OMatrix<N, D, D>,
 
     pub w : UnscentedWeights<N>
-}
-
-pub struct UnscentedWeights<N: RealField> {
-    /// Sigma point generation scaling
-    pub nu: N,
-    /// Sigma point 0 weight for mean
-    pub Wm0: N,
-    /// Sigma point 0 weight for covariance
-    pub Wc0: N,
-    /// Sigma point (other than 0) weight for mean and covariance
-    pub W_: N
-}
-
-impl<N: Copy + RealField> UnscentedWeights<N> {
-    /// Generates sigma points from the current state and square root covariance
-    pub fn new_weights(dd: usize, alpha: N, beta: N) -> Self {
-        let d = N::from_usize(dd).unwrap();
-        let kappa = N::from_isize(3 - dd as isize).unwrap();
-        //  Calculate scaling factor for all off-center points
-        let lamda = (alpha * alpha) * (d + kappa) - d;
-        let c = d + lamda;
-        let nu = c.sqrt();
-        let Wm0 = lamda / (d + lamda);
-        let Wc0 = Wm0 + (N::one() - alpha * alpha + beta);
-        let W_ = (d + lamda).recip() / N::from_usize(2).unwrap();
-
-        UnscentedWeights {
-            nu,
-            Wm0,
-            Wc0,
-            W_
-        }
-    }
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D> for UnscentedRootState<N, D>
@@ -152,11 +121,10 @@ where
     where
         DefaultAllocator: Allocator<QD> + Allocator<D, QD>
     {
-
         // Generate sigma points
         let sigma_points = self.generate_sigma_points();
 
-        // Predict sigma points through the process model
+        // Predict sigma points through the predict model
         let predict_points: Vec<OVector<N, D>> = sigma_points.iter()
             .map(|point| f(point))
             .collect();
@@ -169,11 +137,12 @@ where
             .map(|point| point - &self.x)
             .collect();
 
-        let augmented_matrix = stack![ &point_diff[0] * self.w.Wc0.sqrt(), OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let augmented_matrix = stack![ OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
         let rr = augmented_matrix.transpose().qr().unpack_r();
         let R: Matrix<N, D,  D, _> = rr.rows_generic(0, self.x.shape_generic().0);
 
         self.S.copy_from(&R.transpose());
+        cholesky_rank_one_update(&mut self.S, &mut point_diff[0].clone_owned(), self.w.Wc0);
 
         Ok(())
     }
@@ -226,7 +195,7 @@ where
             .collect();
 
         // Compute predicted observe mean
-        let predicted_mean = self.compute_mean(&predicted_obs);
+        let predicted_mean= self.compute_mean(&predicted_obs);
 
         // Compute cross-covariance
         let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
@@ -239,10 +208,11 @@ where
         let cross_covariance = self.compute_cross_covariance(&state_differences, &obs_diff);
 
         // Compute innovation covariance
-        let augmented_matrix = stack![ &obs_diff[0] * self.w.Wc0.sqrt(), OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
-        let sqrt_innovation_covariance = augmented_matrix.transpose().qr().r().clone_owned();
+        let augmented_matrix = stack![ OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let sqrt_innovation_covariance = augmented_matrix.transpose().qr().unpack_r();
         let R: Matrix<N, ZD,  ZD, _> = sqrt_innovation_covariance.rows_generic(0, z.shape_generic().0);
-        let S = R.transpose();
+        let mut S = R.transpose();
+        cholesky_rank_one_update(&mut S, &mut obs_diff[0].clone_owned(), self.w.Wc0);
 
         // Compute Kalman gain
         let zd = S.solve_upper_triangular(&cross_covariance.transpose()).unwrap();

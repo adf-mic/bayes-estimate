@@ -11,14 +11,14 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{Const, DefaultAllocator, Dim, Matrix3, OVector, vector, Vector3};
+use nalgebra::{Const, DefaultAllocator, Dim, OVector, dvector, dmatrix};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 use bayes_estimate::estimators::information_root::InformationRootState;
 
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::UDState;
-use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
-use bayes_estimate::estimators::unscented_root::{UnscentedRootState, UnscentedWeights};
+use bayes_estimate::estimators::unscented::{UnscentedState, UnscentedWeights};
+use bayes_estimate::estimators::unscented_root::{UnscentedRootState};
 use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
 
@@ -32,8 +32,8 @@ fn simple_covariance() {
 
 #[test]
 fn rtheta_covariance() {
-    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
-    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
@@ -44,8 +44,8 @@ fn simple_information() {
 
 #[test]
 fn rtheta_information() {
-    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
-    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
@@ -56,8 +56,8 @@ fn simple_information_root() {
 
 #[test]
 fn rtheta_information_root() {
-    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
-    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR, rtheta::EXPECT_XX_LINEAR);
+    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
@@ -82,56 +82,72 @@ fn simple_ud() {
 
 #[test]
 fn rtheta_ud() {
-    let expect_x = vector![0.057273, 0.092775, 0.121280];
+    let expect_x = dvector![0.057273, 0.092775, 0.121280];
     // UD is restricted to uncorrelated observation noise when the observation model is non-linear
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,
-    }, expect_x, rtheta::EXPECT_XX_LINEAR);
+    }, expect_x.clone_owned(), rtheta::EXPECT_XX_LINEAR());
+
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::DYN),
         obs_uncorrelated: true,
-    }, expect_x, rtheta::EXPECT_XX_LINEAR);
+    }, expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn simple_unscented() {
-    simple::test_estimator(&mut zero_unscented(simple::D));
-    simple::test_estimator(&mut zero_unscented(simple::DYN));
+    simple::test_estimator(&mut zero_unscented(simple::D, 1.0));
+    simple::test_estimator(&mut zero_unscented(simple::DYN, 1.0));
 }
 
 #[test]
-fn rtheta_unscented() {
-    const expect_x: Vector3<f64> = vector!(0.057001, 0.092166, 0.121097);
-    const expect_X: Matrix3<f64> = Matrix3::new(
-        0.009389, 0.000101, 0.008025,
-        0.,       0.000357, 0.000427,
-        0.,       0.,       0.016931
-    );
+fn rtheta_unscented_d2() {
+    let expect_x = dvector!(0.057000, 0.092166);
+    let expect_X = dmatrix![
+        0.009389, 0.000102;
+        0.,       0.000357];
 
-    rtheta::test_estimator(&mut zero_unscented(rtheta::D), expect_x, expect_X);
-    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN), expect_x, expect_X);
+    rtheta::test_estimator(&mut zero_unscented(rtheta::D, 1.0), expect_x, expect_X);
+}
+
+#[test]
+fn rtheta_unscented_d3() {
+    let expect_x = dvector!(0.057001, 0.092166, 0.121098);
+    let expect_X = dmatrix![
+        0.009389, 0.000102, 0.008025;
+        0.,       0.000357, 0.000428;
+        0.,       0.,       0.016931];
+
+    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN, 1.0), expect_x.clone_owned(), expect_X.clone_owned());
 }
 
 #[test]
 fn simple_unscented_root() {
-    simple::test_estimator(&mut zero_unscented_root(simple::D));
-    simple::test_estimator(&mut zero_unscented_root(simple::DYN));
+    simple::test_estimator(&mut zero_unscented_root(simple::D, 1.0));
+    simple::test_estimator(&mut zero_unscented_root(simple::DYN, 1.0));
 }
 
 #[test]
-fn rtheta_unscented_root() {
-    const expect_x: Vector3<f64> = vector!(0.057568, 0.092876, 0.121097);
-    const expect_X: Matrix3<f64> = Matrix3::new(
-        0.009364, 0.000092, 0.008025,
-        0.,       0.000355, 0.000427,
-        0.,       0.,       0.016931
-    );
+fn rtheta_unscented_root_d2() {
+    let expect_x = dvector!(0.057567, 0.092877);
+    let expect_X = dmatrix![
+        0.009364, 0.000092;
+        0.,       0.000355];
 
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D), expect_x, expect_X);
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN), expect_x, expect_X);
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D, 1.0), expect_x, expect_X);
 }
 
+#[test]
+fn rtheta_unscented_root_d3() {
+    let expect_x = dvector!(0.057718, 0.092904, 0.123460);
+    let expect_X = dmatrix![
+        0.009380, 0.000092, 0.007961;
+        0.,       0.000355, 0.000411;
+        0.,       0.,       0.016652];
+
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN, 1.0), expect_x, expect_X);
+}
 
 #[test]
 fn simple_sir() {
@@ -182,12 +198,11 @@ fn simple_sir() {
 
 #[test]
 fn rtheta_sir() {
-    const expect_x: Vector3<f64> = vector!(0.050184, 0.092121, 0.299925);
-    const expect_X: Matrix3<f64> = Matrix3::new(
-        0.014390, 0.000138, 0.005794,
-        0.,       0.000356, 0.027531,
-        0.,       0.,       0.035878
-    );
+    let expect_x = dvector!(0.050184, 0.092121, 0.299925);
+    let expect_X = dmatrix![
+        0.014390, 0.000138, 0.005794;
+        0.,       0.000356, 0.027531;
+        0.,       0.,       0.035878];
 
     let rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(1u64);
     // DVector with kalman_roughening
@@ -239,21 +254,25 @@ fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
 }
 
 
-fn zero_unscented<D: Dim>(d: D) -> UnscentedDuplexState<f64, D>
+fn zero_unscented<D: Dim>(d: D, alpha: f64) -> UnscentedState<f64, D>
     where
         DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
-    UnscentedDuplexState {
+    UnscentedState {
         kalman: zero_covariance(d),
-        kappa: (3 - d.value()) as f64,
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
     }
 }
 
-fn zero_unscented_root<D: Dim>(d: D) -> UnscentedRootState<f64, D>
+fn zero_unscented_root<D: Dim>(d: D, alpha: f64) -> UnscentedRootState<f64, D>
 where
     DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
 {
-    UnscentedRootState{ x: OVector::zeros_generic(d, Const::<1>), S: OMatrix::zeros_generic(d, d), w: UnscentedWeights::new_weights(d.value(),1., 2.) }
+    UnscentedRootState{
+        x: OVector::zeros_generic(d, Const::<1>),
+        S: OMatrix::zeros_generic(d, d),
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
+    }
 }
 
 
@@ -407,7 +426,7 @@ use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
 pub mod rtheta {
     use std::f64::consts::PI;
 
-    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2, U3, vector};
+    use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2, vector, DMatrix, DVector, dvector, dmatrix};
     use nalgebra::{matrix, OMatrix, OVector, Vector2};
 
     use bayes_estimate::models::{KalmanEstimator, KalmanState};
@@ -494,7 +513,7 @@ pub mod rtheta {
     /// Numerically test the estimation operations of a TestEstimator.
     ///
     /// Prediction und observation operations are performed and the expected KalmanState is checked.
-    pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>)
+    pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: DVector<f64>, expect_X: DMatrix<f64>)
     where
         DefaultAllocator: Allocator<D, D>
             + Allocator<D>
@@ -577,15 +596,18 @@ pub mod rtheta {
         );
     }
 
-    pub const EXPECT_X_LINEAR: OVector<f64, U3> = vector![0.056997, 0.092166, 0.121101];
-    pub const EXPECT_XX_LINEAR: OMatrix<f64, U3, U3> = matrix![
+    pub fn EXPECT_X_LINEAR() -> DVector<f64> {
+        dvector![0.056997, 0.092166, 0.121101]
+    }
+    pub fn EXPECT_XX_LINEAR() -> DMatrix<f64> {
+        dmatrix![
         0.009389, 0.000102, 0.008025;
         0.,       0.000357, 0.000427;
-        0.,       0.,       0.016931
-    ];
+        0.,       0.,       0.016931]
+    }
 
     /// Test the KalmanState is as expected.
-    fn expect_state<D: Dim>(state: &KalmanState<f64, D>, expect_x: OVector<f64, U3>, expect_X: OMatrix<f64, U3, U3>, allow_by: f64)
+    fn expect_state<D: Dim>(state: &KalmanState<f64, D>, expect_x: DVector<f64>, expect_X: DMatrix<f64>, allow_by: f64)
         where
             DefaultAllocator: Allocator<D, D> + Allocator<D>,
     {

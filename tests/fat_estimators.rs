@@ -21,7 +21,7 @@ use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
-use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
+use bayes_estimate::estimators::unscented::UnscentedState;
 use bayes_estimate::estimators::unscented_root::UnscentedRootState;
 use bayes_estimate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, FunctionalObserver,
@@ -374,8 +374,8 @@ where
     }
 }
 
-/// Test Unscented estimator operations defined on a UnscentedDuplexState.
-impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedDuplexState<f64, D>
+/// Test Unscented estimator operations defined on a UnscentedState.
+impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedState<f64, D>
 where
     DefaultAllocator: Allocator<D, D>
         + Allocator<D>
@@ -400,8 +400,7 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let duplex_state = UnscentedDuplexState::try_from(state.clone()).unwrap();
-        self.kalman = duplex_state.kalman;
+        self.kalman = state.clone();
         Ok(())
     }
 
@@ -460,9 +459,7 @@ where
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
-        let alpha = 1.0f64;
-        let beta = 2.0f64;
-        let unscented_state = UnscentedRootState::from_kalman_state(state.clone(), alpha, beta)?;
+        let unscented_state = UnscentedRootState::from_kalman_state(state.clone(), 0., 0.)?;
         self.x = unscented_state.x;
         self.S = unscented_state.S;
         Ok(())

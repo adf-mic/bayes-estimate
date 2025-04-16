@@ -2,7 +2,6 @@ use nalgebra::{matrix, vector, Const};
 
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::ud::UDState;
-use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
 use bayes_estimate::models::KalmanEstimator;
 use bayes_estimate::models::{InformationState, KalmanState};
 
@@ -42,13 +41,6 @@ fn test_init_matches_state() {
     assert_kalman_eq(&kalman_state, &information_root_state2.kalman_state().unwrap());
     // Should be also able to get back the same Information state
     assert_information_eq(&information_state, &information_root_state2.information_state().unwrap());
-
-    // Unscented state from Kalman state, just determines the standard Kappa
-    let unscented_state = UnscentedDuplexState::try_from(kalman_state.clone()).unwrap();
-    println!("Unscented from Kalman {:} {:}", unscented_state.kalman.x, unscented_state.kappa);
-    // Kalman state should be copies
-    assert_kalman_eq(&kalman_state, &unscented_state.kalman_state().unwrap());
-    assert_eq!(unscented_state.kappa, 1.); // standard Kappa = 3 - 2 (dimensions)
 }
 
 fn assert_ud_eq(expect: &UDState<f64, Const<2>>, actual: &UDState<f64, Const<2>>) {
