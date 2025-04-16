@@ -8,15 +8,13 @@
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
-use nalgebra::{allocator::Allocator, stack, Const, DefaultAllocator, Dim, DimMinimum, DimName, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
+use nalgebra::{allocator::Allocator, stack, Const, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise};
 use num_traits::FromPrimitive;
 
 /// 'unscented' square root state estimation.
-///
-/// Simply the Kalman state with the kappa value required for the duplex 'unscented' transform.
 pub struct UnscentedRootState<N: RealField, D: Dim>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
@@ -26,20 +24,25 @@ where
     /// Square root state covariance matrix (symmetric positive semi-definite)
     pub S: OMatrix<N, D, D>,
 
+    pub w : UnscentedWeights<N>
+}
+
+pub struct UnscentedWeights<N: RealField> {
+    /// Sigma point generation scaling
     pub nu: N,
+    /// Sigma point 0 weight for mean
     pub Wm0: N,
+    /// Sigma point 0 weight for covariance
     pub Wc0: N,
+    /// Sigma point (other than 0) weight for mean and covariance
     pub W_: N
 }
 
-impl<N: Copy + RealField, D: Dim> UnscentedRootState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
-{
+impl<N: Copy + RealField> UnscentedWeights<N> {
     /// Generates sigma points from the current state and square root covariance
-    pub fn new_weights(x: OVector<N, D>, S: OMatrix<N, D, D>, alpha: N, beta: N) -> Self {
-        let d = N::from_usize(x.nrows()).unwrap();
-        let kappa = N::from_isize(3 - x.nrows() as isize).unwrap();
+    pub fn new_weights(dd: usize, alpha: N, beta: N) -> Self {
+        let d = N::from_usize(dd).unwrap();
+        let kappa = N::from_isize(3 - dd as isize).unwrap();
         //  Calculate scaling factor for all off-center points
         let lamda = (alpha * alpha) * (d + kappa) - d;
         let c = d + lamda;
@@ -48,13 +51,26 @@ impl<N: Copy + RealField, D: Dim> UnscentedRootState<N, D>
         let Wc0 = Wm0 + (N::one() - alpha * alpha + beta);
         let W_ = (d + lamda).recip() / N::from_usize(2).unwrap();
 
-        UnscentedRootState {
-            x, S, nu, Wm0, Wc0, W_
+        UnscentedWeights {
+            nu,
+            Wm0,
+            Wc0,
+            W_
         }
     }
+}
 
+impl<N: Copy + RealField, D: Dim> UnscentedRootState<N, D>
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
+{
     pub fn from_kalman_state(state: KalmanState<N, D>, alpha: N, beta: N) -> Self {
-        Self::new_weights(state.x, state.X.cholesky().unwrap().l(), alpha, beta)
+        let dd = state.x.nrows();
+        UnscentedRootState {
+            x: state.x,
+            S: state.X.cholesky().unwrap().l(),
+            w: UnscentedWeights::new_weights(dd, alpha, beta)
+        }
     }
 
     /// Generates sigma points from the current state and square root covariance
@@ -67,16 +83,10 @@ impl<N: Copy + RealField, D: Dim> UnscentedRootState<N, D>
 
         // Add scaled columns of the square root covariance
         for c in 0..d {
-            let sigmaCol = self.S.column(c) * self.nu;
+            let sigmaCol = self.S.column(c) * self.w.nu;
             sigma_points.push(&self.x + &sigmaCol);
-            // sigma_points.push(&self.x - &sigmaCol);
-        }
-        for c in 0..d {
-            let sigmaCol = self.S.column(c) * self.nu;
-            // sigma_points.push(&self.x + &sigmaCol);
             sigma_points.push(&self.x - &sigmaCol);
         }
-
         sigma_points
     }
 
@@ -84,31 +94,30 @@ impl<N: Copy + RealField, D: Dim> UnscentedRootState<N, D>
     fn compute_mean<PD: Dim>(&self, points: &[OVector<N, PD>]) -> OVector<N, PD>
     where DefaultAllocator: Allocator<PD> {
         let mut pi = points.iter();
-        let first = pi.next().unwrap().clone() * self.Wm0;
-        let result = pi.fold(first, |acc, point| acc + point * self.W_);
+        let first = pi.next().unwrap().clone() * self.w.Wm0;
+        let result = pi.fold(first, |acc, point| acc + point * self.w.W_);
         result
     }
 
     /// Computes the cross-covariance of sigma points
-    fn compute_cross_covariance<AD: DimName, BD: DimName>(
+    fn compute_cross_covariance<AD: Dim, BD: Dim>(
         &self,
         a: &[OVector<N, AD>],
         b: &[OVector<N, BD>],
     ) -> OMatrix<N, AD, BD> where DefaultAllocator: Allocator<AD> + Allocator<BD> + Allocator<Const<1>, BD> + Allocator<AD, BD> {
         let mut zipi = a.iter().zip(b);
         let point0 = zipi.next().unwrap();
-        let first = point0.0 * point0.1.transpose() * self.Wm0;
-        let result = zipi.fold(first, |acc, point| acc + point.0 * point.1.transpose() * self.W_);
+        let first = point0.0 * point0.1.transpose() * self.w.Wm0;
+        let result = zipi.fold(first, |acc, point| acc + point.0 * point.1.transpose() * self.w.W_);
         result
     }
 
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim + DimName> FunctionalPredictor<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
     for UnscentedRootState<N, D>
 where
     DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, Dyn>
-    + Allocator<DimMinimum<D, Dyn>, Dyn> + Allocator<DimMinimum<D, Dyn>>,
 {
     /// Unscented state prediction with a functional prediction model and additive correlated noise.
     fn predict(
@@ -135,8 +144,9 @@ where
 
         let mut noise_chol = noise.Q.clone_owned();
         cholesky_psd(&mut noise_chol);
-        let augmented_matrix = stack![ &point_diff[0] * self.Wc0.sqrt(), OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.W_.sqrt(),  noise_chol ];
-        let R = augmented_matrix.transpose().qr().r();
+        let augmented_matrix = stack![ &point_diff[0] * self.w.Wc0.sqrt(), OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let xx = augmented_matrix.transpose().qr().r();
+        let R: Matrix<N, D,  D, _> = xx.rows_generic(0, self.x.shape_generic().0);
 
 //        rank_one_update(&mut S, &mut d0, self.Wc0);
         self.S.copy_from(&R.transpose());
@@ -145,7 +155,7 @@ where
     }
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim + DimName, ZD: Dim + DimName> FunctionalObserver<N, D, ZD>
+impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserver<N, D, ZD>
     for UnscentedRootState<N, D>
 where
     DefaultAllocator: Allocator<D, D>
@@ -153,13 +163,12 @@ where
         + Allocator<ZD>
         + Allocator<U1, ZD>
         + Allocator<ZD, D>
+        + Allocator<ZD, Dyn>
         + Allocator<D, ZD>
         + Allocator<ZD, ZD>
         + Allocator<U1, D>,
 {
     /// Unscented state observation with a functional observation model and additive correlate noise.
-    ///
-    /// For discontinues functions 'h_normalise' allows the observations to be normalised about a single value.
     fn observe(
         &mut self,
         z: &OVector<N, ZD>,
@@ -190,7 +199,7 @@ where
         // Compute innovation covariance
         let mut noise_chol = noise.Q.clone_owned();
         cholesky_psd(&mut noise_chol);
-        let augmented_matrix = stack![ &obs_diff[0] * self.Wc0.sqrt(), OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.W_.sqrt(),  noise_chol ];
+        let augmented_matrix = stack![ &obs_diff[0] * self.w.Wc0.sqrt(), OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
         let sqrt_innovation_covariance = augmented_matrix.transpose().qr().r().clone_owned();
         let R: Matrix<N, ZD,  ZD, _> = sqrt_innovation_covariance.rows_generic(0, z.shape_generic().0);
         let S = R.transpose();

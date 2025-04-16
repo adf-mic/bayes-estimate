@@ -18,7 +18,7 @@ use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::UDState;
 use bayes_estimate::estimators::unscented_duplex::UnscentedDuplexState;
-use bayes_estimate::estimators::unscented_root::UnscentedRootState;
+use bayes_estimate::estimators::unscented_root::{UnscentedRootState, UnscentedWeights};
 use bayes_estimate::models::{InformationState, KalmanState};
 use fat_estimators::*;
 
@@ -116,7 +116,22 @@ fn rtheta_unscented() {
 #[test]
 fn simple_unscented_root() {
     simple::test_estimator(&mut zero_unscented_root(simple::D));
+    simple::test_estimator(&mut zero_unscented_root(simple::DYN));
 }
+
+#[test]
+fn rtheta_unscented_root() {
+    const expect_x: Vector3<f64> = vector!(0.057568, 0.092876, 0.121097);
+    const expect_X: Matrix3<f64> = Matrix3::new(
+        0.009364, 0.000092, 0.008025,
+        0.,       0.000355, 0.000427,
+        0.,       0.,       0.016931
+    );
+
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D), expect_x, expect_X);
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN), expect_x, expect_X);
+}
+
 
 #[test]
 fn simple_sir() {
@@ -238,7 +253,7 @@ fn zero_unscented_root<D: Dim>(d: D) -> UnscentedRootState<f64, D>
 where
     DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
 {
-    UnscentedRootState::new_weights(OVector::zeros_generic(d, Const::<1>), OMatrix::zeros_generic(d, d), 1., 0.)
+    UnscentedRootState{ x: OVector::zeros_generic(d, Const::<1>), S: OMatrix::zeros_generic(d, d), w: UnscentedWeights::new_weights(d.value(),1., 0.) }
 }
 
 

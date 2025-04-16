@@ -10,7 +10,7 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, DimName};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::Matrix;
 use nalgebra::{OMatrix, OVector, RealField};
@@ -433,15 +433,17 @@ where
 }
 
 /// Test Unscented estimator operations defined on a UnscentedRootState.
-impl<D: Dim + DimName, QD: Dim, ZD: Dim + DimName> FatEstimator<D, QD, ZD> for UnscentedRootState<f64, D>
+impl<D: Dim , QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedRootState<f64, D>
 where
     DefaultAllocator: Allocator<D, D>
     + Allocator<D>
     + Allocator<QD, QD>
     + Allocator<D, QD>
+    + Allocator<D, Dyn>
     + Allocator<QD>
     + Allocator<ZD, ZD>
     + Allocator<ZD, D>
+    + Allocator<ZD, Dyn>
     + Allocator<ZD>,
 // predict_unscented
     DefaultAllocator: Allocator<U1, D>,

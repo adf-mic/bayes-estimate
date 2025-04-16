@@ -81,8 +81,6 @@ where
         + Allocator<U1, D>,
 {
     /// Unscented state observation with a functional observation model and additive correlate noise.
-    ///
-    /// For discontinues functions 'h_normalise' allows the observations to be normalised about a single value.
     fn observe(
         &mut self,
         z: &OVector<N, ZD>,
