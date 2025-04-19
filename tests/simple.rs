@@ -1,6 +1,9 @@
 /// Simple test with linear models.
+///
+/// The models are built so that a 2D or 3D state can be tested.
+
 use nalgebra::Matrix2x1;
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
+use nalgebra::{allocator::Allocator, DefaultAllocator};
 use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, OVector, Vector1, Vector2};
 use nalgebra::{Const, Dim, U1, U2};
 
@@ -9,9 +12,6 @@ use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
 
 use super::fat_estimators::*;
 use super::new_copy;
-
-pub const D: Const<2> = Const::<2>;
-pub const DYN: Dyn = Dyn(2);
 
 const DT: f64 = 0.01;
 // Velocity noise, giving mean squared error bound
@@ -48,7 +48,7 @@ where
 
 fn h_normalize(_z: &mut OVector<f64, Const<1>>, _z0: &OVector<f64, Const<1>>) {}
 
-/// Numerically test the estimation operations of a TestEstimator.
+/// Numerically test the estimation operations of a FatEstimator.
 ///
 /// Prediction und observation operations are performed and the expected KalmanState is checked.
 pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U1, U1>)

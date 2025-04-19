@@ -1,7 +1,10 @@
 /// A non-linear test with range angle observation model.
+///
+/// The models are built so that a 2D or 3D state can be tested.
+
 use std::f64::consts::PI;
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, Dyn, U1, U2, vector, DMatrix, DVector, dvector, dmatrix};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, U1, U2, vector, DMatrix, DVector, dvector, dmatrix};
 use nalgebra::{matrix, OMatrix, OVector, Vector2};
 
 use bayes_estimate::models::{KalmanEstimator, KalmanState};
@@ -9,9 +12,6 @@ use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
 
 use super::fat_estimators::*;
 use super::new_copy;
-
-pub const D: Const<2> = Const::<2>;
-pub const DYN: Dyn = Dyn(3);  // Test with additional state
 
 const RANGE_NOISE: f64 = 1.;
 const ANGLE_NOISE: f64 = 0.1 * PI / 180.;
@@ -85,7 +85,7 @@ where
     hx
 }
 
-/// Numerically test the estimation operations of a TestEstimator.
+/// Numerically test the estimation operations of a FatEstimator.
 ///
 /// Prediction und observation operations are performed and the expected KalmanState is checked.
 pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: DVector<f64>, expect_X: DMatrix<f64>)

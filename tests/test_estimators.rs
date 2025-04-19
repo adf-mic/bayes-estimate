@@ -11,7 +11,7 @@
 use std::f64;
 use nalgebra::allocator::Allocator;
 use nalgebra::storage::Storage;
-use nalgebra::{DefaultAllocator, Dim, dvector, dmatrix};
+use nalgebra::{DefaultAllocator, Dim, dvector, dmatrix, Const, Dyn};
 use nalgebra::{DVector, Matrix, OMatrix, RealField, Vector2};
 
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
@@ -21,59 +21,66 @@ mod fat_estimators;
 mod simple;
 mod rtheta;
 
+// Test with 2D state using fixed matrix size.
+const D2: Const<2> = Const::<2>;
+// Test with 2D state using dynamic matrix size.
+pub const DYN2: Dyn = Dyn(2);
+
+// Test 'rtheta' with an additional state, the model supports this by providing some dependency on the 2D state.
+pub const DYN3: Dyn = Dyn(3);
 
 #[test]
 fn simple_covariance() {
-    simple::test_estimator(&mut zero_covariance(simple::D));
-    simple::test_estimator(&mut zero_covariance(simple::DYN));
+    simple::test_estimator(&mut zero_covariance(D2));
+    simple::test_estimator(&mut zero_covariance(DYN2));
 }
 
 #[test]
 fn rtheta_covariance() {
-    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_covariance(D2), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_covariance(DYN3), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn simple_information() {
-    simple::test_estimator(&mut zero_information(simple::D));
-    simple::test_estimator(&mut zero_information(simple::DYN));
+    simple::test_estimator(&mut zero_information(D2));
+    simple::test_estimator(&mut zero_information(DYN2));
 }
 
 #[test]
 fn rtheta_information() {
-    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information(D2), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information(DYN3), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn simple_information_root() {
-    simple::test_estimator(&mut zero_information_root(simple::D));
-    simple::test_estimator(&mut zero_information_root(simple::DYN));
+    simple::test_estimator(&mut zero_information_root(D2));
+    simple::test_estimator(&mut zero_information_root(DYN2));
 }
 
 #[test]
 fn rtheta_information_root() {
-    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information_root(D2), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information_root(DYN3), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn simple_ud() {
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(simple::D),
+        ud: zero_ud(D2),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(simple::D),
+        ud: zero_ud(D2),
         obs_uncorrelated: false,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(simple::DYN),
+        ud: zero_ud(DYN2),
         obs_uncorrelated: true,
     });
     simple::test_estimator(&mut FatUDState {
-        ud: zero_ud(simple::DYN),
+        ud: zero_ud(DYN2),
         obs_uncorrelated: false,
     });
 }
@@ -83,26 +90,26 @@ fn rtheta_ud() {
     let expect_x = dvector![0.057273, 0.092775, 0.121280];
     // UD is restricted to uncorrelated observation noise when the observation model is non-linear
     rtheta::test_estimator(&mut FatUDState {
-        ud: zero_ud(rtheta::D),
+        ud: zero_ud(D2),
         obs_uncorrelated: true,
     }, expect_x.clone_owned(), rtheta::EXPECT_XX_LINEAR());
 
     rtheta::test_estimator(&mut FatUDState {
-        ud: zero_ud(rtheta::DYN),
+        ud: zero_ud(DYN3),
         obs_uncorrelated: true,
     }, expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn simple_unscented() {
-    simple::test_estimator(&mut zero_unscented(simple::D, 1.0));
-    simple::test_estimator(&mut zero_unscented(simple::DYN, 1.0));
+    simple::test_estimator(&mut zero_unscented(D2, 1.0));
+    simple::test_estimator(&mut zero_unscented(DYN2, 1.0));
 }
 
 #[test]
 fn simple_unscented_root() {
-    simple::test_estimator(&mut zero_unscented_root(simple::D, 1.0));
-    simple::test_estimator(&mut zero_unscented_root(simple::DYN, 1.0));
+    simple::test_estimator(&mut zero_unscented_root(D2, 1.0));
+    simple::test_estimator(&mut zero_unscented_root(DYN2, 1.0));
 }
 
 // Note on expect results for unscented estimators.
@@ -116,25 +123,25 @@ fn simple_unscented_root() {
 #[test]
 fn rtheta_unscented_d2() {
     let expect_x = dvector!(0.057013, 0.092224);
-    rtheta::test_estimator(&mut zero_unscented(rtheta::D, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_unscented(D2, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_d3() {
     let expect_x = dvector!(0.057014, 0.092224, 0.121108);
-    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_unscented(DYN3, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_root_d2() {
     let expect_x = dvector!(0.057013, 0.092224);
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_unscented_root(D2, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_root_d3() {
     let expect_x = dvector!(0.057014, 0.092224, 0.121108);
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_unscented_root(DYN3, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
