@@ -10,7 +10,7 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dyn};
+use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dyn};
 use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
 use nalgebra::Matrix;
 use nalgebra::{OMatrix, OVector, RealField};
@@ -21,7 +21,7 @@ use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
 use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
-use bayes_estimate::estimators::unscented::UnscentedState;
+use bayes_estimate::estimators::unscented::{UnscentedState, UnscentedWeights};
 use bayes_estimate::estimators::unscented_root::UnscentedRootState;
 use bayes_estimate::models::{
     Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, FunctionalObserver,
@@ -446,12 +446,12 @@ where
     + Allocator<ZD, D>
     + Allocator<ZD, Dyn>
     + Allocator<ZD>,
-// predict_unscented
+    // predict_unscented
     DefaultAllocator: Allocator<U1, D>,
-// observe_unscented
+    // observe_unscented
     DefaultAllocator: Allocator<D, ZD>,
     DefaultAllocator: Allocator<U1, ZD>,
-//
+    //
     DefaultAllocator: Allocator<U1, U1> + Allocator<U1>,
     DefaultAllocator: Allocator<D, U1>,
     DefaultAllocator: Allocator<D, D>,
@@ -543,7 +543,7 @@ where
     }
 
     fn trace_state(&self) {
-        // println!("{:?}\n{:?}", self.w, self.s);
+        // state would be rather large!
     }
 
     fn init(&mut self, state: &KalmanState<f64, D>) -> Result<(), &str> {
@@ -603,5 +603,65 @@ where
         };
 
         Ok(())
+    }
+}
+
+pub fn zero_covariance<D: Dim>(d: D) -> KalmanState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D>,
+{
+    KalmanState {
+        x: OVector::zeros_generic(d, Const::<1>),
+        X: OMatrix::zeros_generic(d, d),
+    }
+}
+
+pub fn zero_information<D: Dim>(d: D) -> InformationState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D>,
+{
+    InformationState {
+        i: OVector::zeros_generic(d, Const::<1>),
+        I: OMatrix::zeros_generic(d, d),
+    }
+}
+
+pub fn zero_information_root<D: Dim>(d: D) -> InformationRootState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D>,
+{
+    InformationRootState {
+        r: OVector::zeros_generic(d, Const::<1>),
+        R: OMatrix::zeros_generic(d, d),
+    }
+}
+
+pub fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D>,
+{
+    UDState::new(OMatrix::<f64, D, D>::zeros_generic(d, d),
+                 OVector::zeros_generic(d, Const::<1>))
+}
+
+
+pub fn zero_unscented<D: Dim>(d: D, alpha: f64) -> UnscentedState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D>,
+{
+    UnscentedState {
+        kalman: zero_covariance(d),
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
+    }
+}
+
+pub fn zero_unscented_root<D: Dim>(d: D, alpha: f64) -> UnscentedRootState<f64, D>
+where
+    DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
+{
+    UnscentedRootState{
+        x: OVector::zeros_generic(d, Const::<1>),
+        S: OMatrix::zeros_generic(d, d),
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
     }
 }
