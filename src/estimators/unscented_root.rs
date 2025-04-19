@@ -11,6 +11,7 @@
 //! See: Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 
 use nalgebra::{allocator::Allocator, stack, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
+use alloc::vec::Vec;
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise};

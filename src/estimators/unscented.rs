@@ -8,8 +8,8 @@
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, Dyn, OMatrix, OVector, RealField, U1};
-
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
+use alloc::vec::Vec;
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
 use num_traits::FromPrimitive;
@@ -182,8 +182,6 @@ where
         + Allocator<U1, ZD>
         + Allocator<ZD, D>
         + Allocator<D, ZD>
-    + Allocator<D, Dyn>
-    + Allocator<ZD, Dyn>
         + Allocator<ZD, ZD>
         + Allocator<U1, D>,
 {

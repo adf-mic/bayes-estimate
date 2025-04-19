@@ -27,6 +27,8 @@
 //! this will result in the first sample being selectively draw whatever its likelihood.
 use nalgebra::allocator::Allocator;
 use nalgebra::{Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
+use alloc::vec::Vec;
+use alloc::vec;
 use num_traits::real::Real;
 use num_traits::{FromPrimitive, Pow, ToPrimitive};
 use rand_core::RngCore;
