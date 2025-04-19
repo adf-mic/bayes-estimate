@@ -393,6 +393,8 @@ where
     //
     DefaultAllocator: Allocator<U1, U1> + Allocator<U1>,
     DefaultAllocator: Allocator<D, U1>,
+    DefaultAllocator: Allocator<D, Dyn>,
+    DefaultAllocator: Allocator<ZD, Dyn>,
     DefaultAllocator: Allocator<D, D>,
 {
     fn trace_state(&self) {

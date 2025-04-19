@@ -8,7 +8,7 @@
 //! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
 //! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
+use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, Dyn, OMatrix, OVector, RealField, U1};
 
 use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
@@ -182,6 +182,8 @@ where
         + Allocator<U1, ZD>
         + Allocator<ZD, D>
         + Allocator<D, ZD>
+    + Allocator<D, Dyn>
+    + Allocator<ZD, Dyn>
         + Allocator<ZD, ZD>
         + Allocator<U1, D>,
 {
@@ -222,7 +224,7 @@ where
         let W = self.w.cross_covariance(&state_differences, &obs_diff) * SI;
 
         // State update
-        self.kalman.x += &W * (z - h(&self.kalman.x));
+        self.kalman.x += &W * (z - predicted_mean);
         // X -= W.S.W'
         self.kalman.X.quadform_tr(N::one().neg(), &W, &S, N::one());
 

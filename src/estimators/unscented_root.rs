@@ -115,11 +115,11 @@ where
             .map(|point| point - &self.x)
             .collect();
 
-        let augmented_matrix = stack![ OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
-        let rr = augmented_matrix.transpose().qr().unpack_r();
-        let R: Matrix<N, D,  D, _> = rr.rows_generic(0, self.x.shape_generic().0);
+        let augmented_point_matrix = stack![ OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let R = augmented_point_matrix.transpose().qr().unpack_r();
+        let Sx: Matrix<N, D,  D, _> = R.rows_generic(0, self.x.shape_generic().0).transpose();
 
-        self.S.copy_from(&R.transpose());
+        self.S.copy_from(&Sx);
         cholesky_rank_one_update(&mut self.S, &mut point_diff[0].clone_owned(), self.w.Wc0);
 
         Ok(())
@@ -161,6 +161,7 @@ where
         DefaultAllocator:  Allocator<ZD> + Allocator<U1, ZD>
         + Allocator<ZD, D>
         + Allocator<ZD, Dyn>
+        + Allocator<D, Dyn>
         + Allocator<D, ZD>
         + Allocator<ZD, ZD>
     {
@@ -173,35 +174,33 @@ where
             .collect();
 
         // Compute predicted observe mean
-        let predicted_mean= self.w.mean(&predicted_obs);
+        let predicted_obs_mean = self.w.mean(&predicted_obs);
 
         // Compute cross-covariance
         let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
-            .map(|point| point - &predicted_mean)
+            .map(|point| point - &predicted_obs_mean)
             .collect();
 
         let state_differences: Vec<OVector<N, D>> = sigma_points.iter()
             .map(|point| point - &self.x)
             .collect();
-        let cross_covariance = self.w.cross_covariance(&state_differences, &obs_diff);
+        let Pxy = self.w.cross_covariance(&state_differences, &obs_diff);
 
-        // Compute innovation covariance
-        let augmented_matrix = stack![ OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
-        let sqrt_innovation_covariance = augmented_matrix.transpose().qr().unpack_r();
-        let R: Matrix<N, ZD,  ZD, _> = sqrt_innovation_covariance.rows_generic(0, z.shape_generic().0);
-        let mut S = R.transpose();
-        cholesky_rank_one_update(&mut S, &mut obs_diff[0].clone_owned(), self.w.Wc0);
+        // Compute square root innovation covariance
+        let augmented_obs_matrix = stack![ OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let R = augmented_obs_matrix.transpose().qr().unpack_r();
+        let mut Sy = R.rows_generic(0, z.shape_generic().0).transpose();
+        cholesky_rank_one_update(&mut Sy, &mut obs_diff[0].clone_owned(), self.w.Wc0);
 
         // Compute Kalman gain
-        let zd = S.solve_upper_triangular(&cross_covariance.transpose()).unwrap();
-        let K = R.solve_lower_triangular(&zd).unwrap().transpose();
+        let PxySyI = Sy.solve_lower_triangular(&Pxy.transpose()).unwrap();
+        let K = Sy.transpose().solve_upper_triangular(&PxySyI).unwrap().transpose();
 
         // Update state
-        let innovation = z - predicted_mean;
-        self.x += &K * &innovation;
+        self.x += &K * (z - predicted_obs_mean);
 
         // Update square root covariance using rank 1 cholesky updates
-        (K * S).column_iter_mut().for_each(|mut ki| {
+        (K * Sy).column_iter_mut().for_each(|mut ki| {
             cholesky_rank_one_update(&mut self.S, &mut ki, N::one().neg())
         });
 
@@ -218,6 +217,7 @@ where
     + Allocator<U1, ZD>
     + Allocator<ZD, D>
     + Allocator<ZD, Dyn>
+    + Allocator<D, Dyn>
     + Allocator<D, ZD>
     + Allocator<ZD, ZD>
     + Allocator<U1, D>,
@@ -279,6 +279,7 @@ where DefaultAllocator: Allocator<D, D> {
         return None;
     }
 
+    matrix.fill_upper_triangle(N::zero(), 1);
     Some(N::one())
 }
 

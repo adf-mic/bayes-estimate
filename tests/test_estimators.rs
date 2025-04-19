@@ -32,8 +32,8 @@ fn simple_covariance() {
 
 #[test]
 fn rtheta_covariance() {
-    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_covariance(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
+    rtheta::test_estimator(&mut zero_covariance(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -44,8 +44,8 @@ fn simple_information() {
 
 #[test]
 fn rtheta_information() {
-    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
+    rtheta::test_estimator(&mut zero_information(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -56,8 +56,8 @@ fn simple_information_root() {
 
 #[test]
 fn rtheta_information_root() {
-    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
-    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX_LINEAR());
+    rtheta::test_estimator(&mut zero_information_root(rtheta::D), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
+    rtheta::test_estimator(&mut zero_information_root(rtheta::DYN), rtheta::EXPECT_X_LINEAR(), rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -87,12 +87,12 @@ fn rtheta_ud() {
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::D),
         obs_uncorrelated: true,
-    }, expect_x.clone_owned(), rtheta::EXPECT_XX_LINEAR());
+    }, expect_x.clone_owned(), rtheta::EXPECT_XX());
 
     rtheta::test_estimator(&mut FatUDState {
         ud: zero_ud(rtheta::DYN),
         obs_uncorrelated: true,
-    }, expect_x, rtheta::EXPECT_XX_LINEAR());
+    }, expect_x, rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -103,23 +103,14 @@ fn simple_unscented() {
 
 #[test]
 fn rtheta_unscented_d2() {
-    let expect_x = dvector!(0.057000, 0.092166);
-    let expect_X = dmatrix![
-        0.009389, 0.000102;
-        0.,       0.000357];
-
-    rtheta::test_estimator(&mut zero_unscented(rtheta::D, 1.0), expect_x, expect_X);
+    let expect_x = dvector!(0.057013, 0.092224);
+    rtheta::test_estimator(&mut zero_unscented(rtheta::D, 1.0), expect_x, rtheta::EXPECT_XX());
 }
 
 #[test]
 fn rtheta_unscented_d3() {
-    let expect_x = dvector!(0.057001, 0.092166, 0.121098);
-    let expect_X = dmatrix![
-        0.009389, 0.000102, 0.008025;
-        0.,       0.000357, 0.000428;
-        0.,       0.,       0.016931];
-
-    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN, 1.0), expect_x.clone_owned(), expect_X.clone_owned());
+    let expect_x = dvector!(0.057014, 0.092224, 0.121108);
+    rtheta::test_estimator(&mut zero_unscented(rtheta::DYN, 1.0), expect_x, rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -130,23 +121,14 @@ fn simple_unscented_root() {
 
 #[test]
 fn rtheta_unscented_root_d2() {
-    let expect_x = dvector!(0.057567, 0.092877);
-    let expect_X = dmatrix![
-        0.009364, 0.000092;
-        0.,       0.000355];
-
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D, 1.0), expect_x, expect_X);
+    let expect_x = dvector!(0.057013, 0.092224);
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::D, 1.0), expect_x, rtheta::EXPECT_XX());
 }
 
 #[test]
 fn rtheta_unscented_root_d3() {
-    let expect_x = dvector!(0.057718, 0.092904, 0.123460);
-    let expect_X = dmatrix![
-        0.009380, 0.000092, 0.007961;
-        0.,       0.000355, 0.000411;
-        0.,       0.,       0.016652];
-
-    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN, 1.0), expect_x, expect_X);
+    let expect_x = dvector!(0.057014, 0.092224, 0.121108);
+    rtheta::test_estimator(&mut zero_unscented_root(rtheta::DYN, 1.0), expect_x, rtheta::EXPECT_XX());
 }
 
 #[test]
@@ -573,7 +555,6 @@ pub mod rtheta {
 
         let xx = est.kalman_state().unwrap();
         println!("init={:.6}{:.6}", xx.x, xx.X);
-        est.trace_state();
 
         // 4 predict, observe cycles
         for _c in 0..4 {
@@ -581,16 +562,20 @@ pub mod rtheta {
             let predict_xp = f(&predict_x);
             est.predict_fn(&predict_xp, f, &F, &additive_noise);
             let pp = KalmanEstimator::kalman_state(est).unwrap();
+            println!("pred={:.6}{:.6}", pp.x, pp.X);
 
             let z = h(&TRUTH);
             let H = H(&pp.x);
             est.observe_any(&z, h, h_normalize, &H, &co_obs_noise).unwrap();
+
+            let oo = est.kalman_state().unwrap();
+            println!("obs={:.6}{:.6}", oo.x, oo.X);
         }
 
-        let xx = est.kalman_state().unwrap();
-        println!("final={:.6}{:.6}", xx.x, xx.X);
+        // Check final state estimate
+        let ff = est.kalman_state().unwrap();
         expect_state(
-            &KalmanState::<f64, D> { x: xx.x, X: xx.X },
+            &KalmanState::<f64, D> { x: ff.x, X: ff.X },
             expect_x, expect_X,
             est.allow_error_by(),
         );
@@ -599,7 +584,7 @@ pub mod rtheta {
     pub fn EXPECT_X_LINEAR() -> DVector<f64> {
         dvector![0.056997, 0.092166, 0.121101]
     }
-    pub fn EXPECT_XX_LINEAR() -> DMatrix<f64> {
+    pub fn EXPECT_XX() -> DMatrix<f64> {
         dmatrix![
         0.009389, 0.000102, 0.008025;
         0.,       0.000357, 0.000427;
