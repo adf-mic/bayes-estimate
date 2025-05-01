@@ -5,8 +5,9 @@
 //! A discrete Bayesian estimator that uses the [`KalmanState`] linear representation of the system.
 //!
 //! The Julier-Uhlmann 'unscented' transform is used for non-linear state predictions and observations.
-//! The transform evaluates the non-linear predict and observe functions at duplex 'sigma' points about the mean to provide an
-//! estimate of the distribution. The transforms can be optimised for particular functions by vary the Kappa parameter from its usual value of 1.
+//! The transform evaluates the non-linear predict and observe functions at 'sigma' points about the mean to provide an
+//! estimate of the distribution. The transforms can be optimised for particular functions using parameterized weights.
+//! See: Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 
 use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
 use alloc::vec::Vec;
