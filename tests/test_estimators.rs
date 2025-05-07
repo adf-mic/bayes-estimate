@@ -102,14 +102,14 @@ fn rtheta_ud() {
 
 #[test]
 fn simple_unscented() {
-    simple::test_estimator(&mut zero_unscented(D2, 1.0));
-    simple::test_estimator(&mut zero_unscented(DYN2, 1.0));
+    simple::test_estimator(&mut zero_unscented(D2, 1e-3));
+    simple::test_estimator(&mut zero_unscented(DYN2, 1e-3));
 }
 
 #[test]
 fn simple_unscented_root() {
-    simple::test_estimator(&mut zero_unscented_root(D2, 1.0));
-    simple::test_estimator(&mut zero_unscented_root(DYN2, 1.0));
+    simple::test_estimator(&mut zero_unscented_root(D2, 1e-3));
+    simple::test_estimator(&mut zero_unscented_root(DYN2, 1e-3));
 }
 
 // Note on expect results for unscented estimators.
@@ -122,26 +122,26 @@ fn simple_unscented_root() {
 
 #[test]
 fn rtheta_unscented_d2() {
-    let expect_x = dvector!(0.057013, 0.092224);
-    rtheta::test_estimator(&mut zero_unscented(D2, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    let expect_x = dvector!(0.057010, 0.092224);
+    rtheta::test_estimator(&mut zero_unscented(D2, 1e-3), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_d3() {
-    let expect_x = dvector!(0.057014, 0.092224, 0.121108);
-    rtheta::test_estimator(&mut zero_unscented(DYN3, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    let expect_x = dvector!(0.057010, 0.092224, 0.121112);
+    rtheta::test_estimator(&mut zero_unscented(DYN3, 1e-3), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_root_d2() {
-    let expect_x = dvector!(0.057013, 0.092224);
-    rtheta::test_estimator(&mut zero_unscented_root(D2, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    let expect_x = dvector!(0.057010, 0.092224);
+    rtheta::test_estimator(&mut zero_unscented_root(D2, 1e-3), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
 fn rtheta_unscented_root_d3() {
-    let expect_x = dvector!(0.057014, 0.092224, 0.121108);
-    rtheta::test_estimator(&mut zero_unscented_root(DYN3, 1.0), expect_x, rtheta::EXPECT_XX_LINEAR());
+    let expect_x = dvector!(0.057010, 0.092224, 0.121112);
+    rtheta::test_estimator(&mut zero_unscented_root(DYN3, 1e-3), expect_x, rtheta::EXPECT_XX_LINEAR());
 }
 
 #[test]
