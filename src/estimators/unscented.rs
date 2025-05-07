@@ -46,7 +46,8 @@ impl<N: Copy + RealField> UnscentedWeights<N> {
         let nu = (d + lamda).sqrt();
         let Wm0 = lamda / (d + lamda);
         let Wc0 = Wm0 + (N::one() - alpha * alpha + beta);
-        let W_ = (d + lamda).recip() / N::from_usize(2).unwrap();
+        let two = N::from_usize(2).unwrap();
+        let W_ = (two * (d + lamda)).recip();
 
         UnscentedWeights {
             nu,
@@ -202,11 +203,11 @@ where
             .collect();
 
         // Compute predicted observe mean
-        let predicted_mean= self.w.mean(&predicted_obs);
+        let predicted_obs_mean = self.w.mean(&predicted_obs);
 
         // Compute cross-covariance
         let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
-            .map(|point| point - &predicted_mean)
+            .map(|point| point - &predicted_obs_mean)
             .collect();
 
         let state_differences: Vec<OVector<N, D>> = sigma_points.iter()
@@ -223,7 +224,7 @@ where
         let W = self.w.cross_covariance(&state_differences, &obs_diff) * SI;
 
         // State update
-        self.kalman.x += &W * (z - predicted_mean);
+        self.kalman.x += &W * (z - predicted_obs_mean);
         // X -= W.S.W'
         self.kalman.X.quadform_tr(N::one().neg(), &W, &S, N::one());
 
