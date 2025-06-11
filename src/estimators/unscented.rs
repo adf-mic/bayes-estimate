@@ -38,7 +38,11 @@ pub struct UnscentedWeights<N: RealField> {
 }
 
 impl<N: Copy + RealField> UnscentedWeights<N> {
-    /// Generates sigma points from the current state and square root covariance
+    /// Calculate [UnscentedWeights] from an alpha, beta parameterization
+    /// # Arguments
+    /// * `dd` - state dimension
+    /// * `alpha` - parameters which spreads the unscented points
+    /// * `beta` - parameter which adjusts the unscented points
     pub fn new_weights(dd: usize, alpha: N, beta: N) -> Self {
         let d = N::from_usize(dd).unwrap();
         //  Calculate scaling factor for all off-center points
