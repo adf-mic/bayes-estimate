@@ -1,6 +1,6 @@
 [package]
 name = "bayes_estimate"
-version = "0.18.1"
+version = "0.19.0"
 authors = ["Michael Stevens <mail@michael-stevens.de>"]
 edition = "2024"
 description = "Bayesian estimation library. Kalman filter, Informatiom, Square root, Information root, Unscented and UD filters. Numerically and dimensionally generic implementation using nalgebra. Provides fast numerically stable estimation solutions."
@@ -11,7 +11,7 @@ keywords = [ "kalman", "bayesian", "linear", "discrete", 'no_std' ]
 license = "MIT"
 
 [dependencies]
-nalgebra = { version = "0.33", default-features = false, features = ["macros", "alloc", "libm"] }
+nalgebra = { version = "0.34", default-features = false, features = ["macros", "alloc", "libm"] }
 rand_core = { version = "0.9", default-features = false }
 rand_distr = { version = "0.5", default-features = false }
 num-traits = { version = "0.2", default-features = false }
