@@ -10,13 +10,6 @@
 //! Implementation are provides for all the linearised estimators.
 //! The [`sir`] sampled estimator is implemented, so it can be tested using linearised models.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dyn};
-use nalgebra::{Dim, DimAdd, DimMin, DimMinimum, DimSum, U1};
-use nalgebra::Matrix;
-use nalgebra::{OMatrix, OVector, RealField};
-use num_traits::FromPrimitive;
-use rand::RngCore;
-
 use bayes_estimate::estimators::information_root::InformationRootState;
 use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
@@ -24,14 +17,19 @@ use bayes_estimate::estimators::ud::{CorrelatedFactorNoise, UDState};
 use bayes_estimate::estimators::unscented::{UnscentedState, UnscentedWeights};
 use bayes_estimate::estimators::unscented_root::UnscentedRootState;
 use bayes_estimate::models::{
-    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, FunctionalObserver,
-    FunctionalPredictor, InformationState, KalmanEstimator, KalmanState,
+    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, FunctionalObserver, FunctionalPredictor,
+    InformationState, KalmanEstimator, KalmanState,
 };
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
+use nalgebra::allocator::Allocator;
+use nalgebra::{
+    Const, DefaultAllocator, Dim, DimAdd, DimMin, DimMinimum, DimSum, Dyn, Matrix, OMatrix, OVector, RealField, U1,
+};
+use num_traits::FromPrimitive;
+use rand::RngCore;
 
 /// Define the estimator operations to be tested.
-pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>:
-    Estimator<f64, D> + KalmanEstimator<f64, D>
+pub trait FatEstimator<D: Dim, QD: Dim, ZD: Dim>: Estimator<f64, D> + KalmanEstimator<f64, D>
 where
     DefaultAllocator: Allocator<D, D>
         + Allocator<D>
@@ -105,13 +103,8 @@ where
         F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        ExtendedLinearPredictor::<f64, D>::predict(
-            self,
-            x_pred,
-            F,
-            &CorrelatedNoise::from_coupled::<QD>(noise),
-        )
-        .unwrap();
+        ExtendedLinearPredictor::<f64, D>::predict(self, x_pred, F, &CorrelatedNoise::from_coupled::<QD>(noise))
+            .unwrap();
     }
 
     fn observe_any(
@@ -167,13 +160,8 @@ where
         F: &OMatrix<f64, D, D>,
         noise: &CoupledNoise<f64, D, QD>,
     ) {
-        ExtendedLinearPredictor::<f64, D>::predict(
-            self,
-            x_pred,
-            F,
-            &CorrelatedNoise::from_coupled::<QD>(noise),
-        )
-        .unwrap();
+        ExtendedLinearPredictor::<f64, D>::predict(self, x_pred, F, &CorrelatedNoise::from_coupled::<QD>(noise))
+            .unwrap();
     }
 
     fn observe_any(
@@ -197,10 +185,8 @@ impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for InformationRootState<
 where
     // display
     DefaultAllocator: Allocator<D, D>,
-
     // InformationRootState
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
-
     // FatEstimator
     DefaultAllocator: Allocator<D, D>
         + Allocator<ZD, D>
@@ -211,22 +197,15 @@ where
         + Allocator<D, QD>
         + Allocator<QD>
         + Allocator<ZD>,
-
     // predict
     D: DimAdd<QD>,
-    DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
-        + Allocator<DimSum<D, QD>>
-        + Allocator<D, QD>
-        + Allocator<QD>,
+    DefaultAllocator:
+        Allocator<DimSum<D, QD>, DimSum<D, QD>> + Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     DimSum<D, QD>: DimMin<DimSum<D, QD>>,
     DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
         + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
     // observe
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<ZD, D>
-        + Allocator<ZD, ZD>
-        + Allocator<D>
-        + Allocator<ZD>,
+    DefaultAllocator: Allocator<D, D> + Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
     D: DimAdd<ZD> + DimAdd<U1>,
     DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
     DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
@@ -267,12 +246,8 @@ where
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str>
     where
-        DefaultAllocator: Allocator<D, D>
-            + Allocator<U1, U1>
-            + Allocator<U1, D>
-            + Allocator<D, U1>
-            + Allocator<D>
-            + Allocator<U1>,
+        DefaultAllocator:
+            Allocator<D, D> + Allocator<U1, U1> + Allocator<U1, D> + Allocator<D, U1> + Allocator<D> + Allocator<U1>,
     {
         let mut hx = h(&self.state()?);
         h_normalize(&mut hx, &z);
@@ -354,14 +329,14 @@ where
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
         if self.obs_uncorrelated {
-            assert_eq!(noise.Q.upper_triangle() - Matrix::from_diagonal(&noise.Q.diagonal()),
-                       Matrix::zeros_generic(noise.Q.shape_generic().0, noise.Q.shape_generic().1));
+            assert_eq!(
+                noise.Q.upper_triangle() - Matrix::from_diagonal(&noise.Q.diagonal()),
+                Matrix::zeros_generic(noise.Q.shape_generic().0, noise.Q.shape_generic().1)
+            );
             let mut hx = h(&self.state()?);
             h_normalize(&mut hx, &z);
             let s = z - &hx;
-            let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> {
-                q: noise.Q.diagonal(),
-            };
+            let uncorrelated_noise = UncorrelatedNoise::<f64, ZD> { q: noise.Q.diagonal() };
             self.ud
                 .observe_innovation::<ZD>(&s, H, &uncorrelated_noise)
                 .map(|_rcond| {})
@@ -432,18 +407,18 @@ where
 }
 
 /// Test Unscented estimator operations defined on a UnscentedRootState.
-impl<D: Dim , QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedRootState<f64, D>
+impl<D: Dim, QD: Dim, ZD: Dim> FatEstimator<D, QD, ZD> for UnscentedRootState<f64, D>
 where
     DefaultAllocator: Allocator<D, D>
-    + Allocator<D>
-    + Allocator<QD, QD>
-    + Allocator<D, QD>
-    + Allocator<D, Dyn>
-    + Allocator<QD>
-    + Allocator<ZD, ZD>
-    + Allocator<ZD, D>
-    + Allocator<ZD, Dyn>
-    + Allocator<ZD>,
+        + Allocator<D>
+        + Allocator<QD, QD>
+        + Allocator<D, QD>
+        + Allocator<D, Dyn>
+        + Allocator<QD>
+        + Allocator<ZD, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD, Dyn>
+        + Allocator<ZD>,
     // predict_unscented
     DefaultAllocator: Allocator<U1, D>,
     // observe_unscented
@@ -560,11 +535,10 @@ where
         // Predict amd sample the noise
         let cn = &noise.G * Matrix::from_diagonal(&noise.q.map(|v| v.sqrt()));
         let sampler = sir::normal_noise_sampler_coupled(cn);
-        self.sample.predict_sampled(
-            move |x: &OVector<f64, D>, rng: &mut dyn RngCore| -> OVector<f64, D> {
+        self.sample
+            .predict_sampled(move |x: &OVector<f64, D>, rng: &mut dyn RngCore| -> OVector<f64, D> {
                 f(&x) + sampler(rng)
-            },
-        );
+            });
     }
 
     fn observe_any(
@@ -575,7 +549,9 @@ where
         _H: &OMatrix<f64, ZD, D>,
         noise: &CorrelatedNoise<f64, ZD>,
     ) -> Result<(), &str> {
-        self.sample.state.observe(sir::gaussian_observation_likelihood(z, h, noise));
+        self.sample
+            .state
+            .observe(sir::gaussian_observation_likelihood(z, h, noise));
 
         let mut resampler = if self.systematic_resampler {
             |w: &mut sir::Likelihoods, rng: &mut dyn RngCore| sir::standard_resampler(w, rng)
@@ -587,17 +563,12 @@ where
             let noise = CoupledNoise::from_correlated(&CorrelatedNoise {
                 Q: self.kalman_state()?.X,
             })?;
-            let mut roughener = move |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| {
-                sir::roughen_noise(s, &noise, 1., rng)
-            };
-            self.sample
-                .update_resample(&mut resampler, &mut roughener)?;
+            let mut roughener =
+                move |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| sir::roughen_noise(s, &noise, 1., rng);
+            self.sample.update_resample(&mut resampler, &mut roughener)?;
         } else {
-            let mut roughener = |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| {
-                sir::roughen_minmax(s, 1., rng)
-            };
-            self.sample
-                .update_resample(&mut resampler, &mut roughener)?;
+            let mut roughener = |s: &mut sir::Samples<f64, D>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);
+            self.sample.update_resample(&mut resampler, &mut roughener)?;
         };
 
         Ok(())
@@ -638,10 +609,11 @@ pub fn zero_ud<D: Dim>(d: D) -> UDState<f64, D>
 where
     DefaultAllocator: Allocator<D> + Allocator<D, D>,
 {
-    UDState::new(OMatrix::<f64, D, D>::zeros_generic(d, d),
-                 OVector::zeros_generic(d, Const::<1>))
+    UDState::new(
+        OMatrix::<f64, D, D>::zeros_generic(d, d),
+        OVector::zeros_generic(d, Const::<1>),
+    )
 }
-
 
 pub fn zero_unscented<D: Dim>(d: D, alpha: f64) -> UnscentedState<f64, D>
 where
@@ -649,17 +621,17 @@ where
 {
     UnscentedState {
         kalman: zero_covariance(d),
-        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.),
     }
 }
 
 pub fn zero_unscented_root<D: Dim>(d: D, alpha: f64) -> UnscentedRootState<f64, D>
 where
-    DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>
+    DefaultAllocator: Allocator<D> + Allocator<D, D> + Allocator<Const<1>, D>,
 {
-    UnscentedRootState{
+    UnscentedRootState {
         x: OVector::zeros_generic(d, Const::<1>),
         S: OMatrix::zeros_generic(d, d),
-        w: UnscentedWeights::new_weights(d.value(), alpha, 2.)
+        w: UnscentedWeights::new_weights(d.value(), alpha, 2.),
     }
 }

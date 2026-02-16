@@ -2,10 +2,9 @@
 //!
 //! Use a Kalman filter (estimator) with one state and constant noises.
 
-use nalgebra::{Matrix1, Vector1};
-
 use bayes_estimate::models::{ExtendedLinearObserver, ExtendedLinearPredictor, KalmanState};
 use bayes_estimate::noise::CorrelatedNoise;
+use nalgebra::{Matrix1, Vector1};
 
 fn main() {
     // Set up the initial state and covariance
@@ -17,9 +16,7 @@ fn main() {
 
     // Make a state prediction with simple linear model and additive noise
     let my_predict_model = Matrix1::new(1.);
-    let my_predict_noise = CorrelatedNoise {
-        Q: Matrix1::new(1.),
-    };
+    let my_predict_noise = CorrelatedNoise { Q: Matrix1::new(1.) };
     let predicted_x = my_predict_model * estimate.x;
     estimate
         .predict(&my_predict_model, &predicted_x, &my_predict_noise)
@@ -31,9 +28,7 @@ fn main() {
 
     // Observation models and observation noise
     let my_observe_model = Matrix1::new(1.);
-    let my_observe_noise = CorrelatedNoise {
-        Q: Matrix1::new(2.),
-    };
+    let my_observe_noise = CorrelatedNoise { Q: Matrix1::new(2.) };
 
     // Make the position observation using the difference of what we observe to predicted observation
     let innovation = z - &my_observe_model * &estimate.x;

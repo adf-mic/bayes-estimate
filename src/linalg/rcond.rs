@@ -10,7 +10,8 @@
 //!
 //! Required for all linear algebra in models and filters.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, OMatrix, RealField};
 
 /// Determine the reciprocal condition number of a symmetric matrix.
 ///
@@ -79,8 +80,8 @@ mod test {
     #[test]
     fn test_special_rconds() {
         assert_eq!(rcond_min_max(-1., 55.), -1.);
-        assert_eq!(rcond_min_max(-2.,55.), -2.);
-        assert_eq!(rcond_min_max(-0.,55.), -0.);
+        assert_eq!(rcond_min_max(-2., 55.), -2.);
+        assert_eq!(rcond_min_max(-0., 55.), -0.);
         assert_eq!(rcond_min_max(-0., 0.), 0.);
         assert_eq!(rcond_min_max(-0., -0.), 0.);
     }
@@ -90,29 +91,18 @@ mod test {
     fn test_greater_one_panics() {
         rcond_min_max(2., 1.);
     }
-
 }
 
 /// Checks the reciprocal condition number is > 0 .
 ///
 /// IEC 559 NaN values are never true
 pub fn check_positive<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
-    if rcond > N::zero() {
-        Ok(())
-    } else {
-        Err(message)
-    }
+    if rcond > N::zero() { Ok(()) } else { Err(message) }
 }
 
 /// Checks the reciprocal condition number is >= 0 .
 ///
 /// IEC 559 NaN values are never true
 pub fn check_non_negative<N: RealField>(rcond: N, message: &str) -> Result<(), &str> {
-    if rcond >= N::zero() {
-        Ok(())
-    } else {
-        Err(message)
-    }
+    if rcond >= N::zero() { Ok(()) } else { Err(message) }
 }
-
-

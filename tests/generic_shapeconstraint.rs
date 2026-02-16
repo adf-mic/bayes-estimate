@@ -1,10 +1,9 @@
 #![allow(dead_code)]
 
 //! Test some nalgebra generic shape constraints do as expected.
+use nalgebra::allocator::Allocator;
 use nalgebra::base::constraint::{DimEq, SameNumberOfColumns, SameNumberOfRows, ShapeConstraint};
-use nalgebra::{allocator::Allocator, DefaultAllocator, U1, U2};
-use nalgebra::{Const, Dim, DimName, Dyn};
-use nalgebra::{OMatrix, RealField, Vector2};
+use nalgebra::{Const, DefaultAllocator, Dim, DimName, Dyn, OMatrix, RealField, U1, U2, Vector2};
 
 trait GenericDim<D: Dim> {
     fn dim(&self) -> D;
@@ -37,11 +36,7 @@ pub fn try_test_dimeq() {
     test_dimeq::<Dyn, U1>();
 }
 
-fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(
-    r: R,
-    c: C,
-    m: &OMatrix<N, R1, C1>,
-) -> OMatrix<N, R, C>
+fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim>(r: R, c: C, m: &OMatrix<N, R1, C1>) -> OMatrix<N, R, C>
 where
     DefaultAllocator: Allocator<R1, C1> + Allocator<R, C> + Allocator<Dyn, Dyn>,
     ShapeConstraint: SameNumberOfRows<R, R1> + SameNumberOfColumns<C, C1>,

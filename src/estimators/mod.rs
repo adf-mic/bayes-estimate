@@ -3,7 +3,7 @@
 pub mod covariance;
 pub mod information;
 pub mod information_root;
+pub mod sir;
 pub mod ud;
 pub mod unscented;
 pub mod unscented_root;
-pub mod sir;

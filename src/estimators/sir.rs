@@ -25,10 +25,11 @@
 //! The quantisation of the generated random number must not approach the sample size. This will result in quantisation
 //! of the resampling. For example if random identically equal to 0 becomes highly probable due to quantisation
 //! this will result in the first sample being selectively draw whatever its likelihood.
+use alloc::vec;
+use alloc::vec::Vec;
+
 use nalgebra::allocator::Allocator;
 use nalgebra::{Const, DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
-use alloc::vec::Vec;
-use alloc::vec;
 use num_traits::real::Real;
 use num_traits::{FromPrimitive, Pow, ToPrimitive};
 use rand_core::RngCore;
@@ -52,8 +53,8 @@ where
 
 /// Sample state and a PRNG to draw from.
 pub struct SampleStateDraw<'a, N: RealField, D: Dim>
-    where
-        DefaultAllocator: Allocator<D>,
+where
+    DefaultAllocator: Allocator<D>,
 {
     /// Sample State
     pub state: SampleState<N, D>,
@@ -78,18 +79,16 @@ pub type Resamples = Vec<u32>;
 ///    smallest normalised likelihood, to determine numerical conditioning of likelihoods
 /// # Errors
 ///  The [Result] returns the error message if there is an error in the resampling.
-pub type Resampler =
-    dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>;
+pub type Resampler = dyn FnMut(&mut Likelihoods, &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str>;
 
 /// A roughening function.
 ///
 /// The samples are roughened (modified) with one or more draws from the PRNG per sample.
 pub type Roughener<N, D> = dyn FnMut(&mut Samples<N, D>, &mut dyn RngCore);
 
-
 impl<N: RealField, D: Dim> SampleState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Creates a [SampleState] with equal likelihood weights.
     pub fn equal_likelihood_samples(s: Samples<N, D>) -> SampleState<N, D> {
@@ -148,8 +147,8 @@ impl<N: RealField, D: Dim> SampleState<N, D>
     /// Observe sample likelihoods using a likelihood function 'l'.
     /// The sample likelihoods are multiplied by the observed likelihoods.
     pub fn observe<LikelihoodFn>(&mut self, l: LikelihoodFn)
-        where
-            LikelihoodFn: Fn(&OVector<N, D>) -> f32,
+    where
+        LikelihoodFn: Fn(&OVector<N, D>) -> f32,
     {
         let mut wi = self.w.iter_mut();
         for si in self.s.iter() {
@@ -175,10 +174,7 @@ where
 {
     /// Predict sample state using a sampled state prediction function 'f'.
     /// The sampling function should predict the state and sample any noise.
-    pub fn predict_sampled(
-        &mut self,
-        f: impl Fn(&OVector<N, D>, &mut dyn RngCore) -> OVector<N, D>,
-    ) {
+    pub fn predict_sampled(&mut self, f: impl Fn(&OVector<N, D>, &mut dyn RngCore) -> OVector<N, D>) {
         self.state.predict_sampled(f, self.rng)
     }
 
@@ -231,10 +227,7 @@ where
 /// # Side effects
 /// * 'l' becomes a normalised cumulative sum.
 /// * Draws are made from 'rng' for each likelihood.
-pub fn standard_resampler(
-    l: &mut Likelihoods,
-    rng: &mut dyn RngCore,
-) -> Result<(Resamples, u32, f32), &'static str> {
+pub fn standard_resampler(l: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str> {
     let (lmin, lcum) = cumulative_likelihood(l)?;
 
     // Sorted uniform random distribution [0..1) for each resample
@@ -295,10 +288,7 @@ pub fn standard_resampler(
 /// # Side effects:
 /// * 'l' becomes a normalised cumulative sum,
 /// * Draws are made from 'rng' for each likelihood
-pub fn systematic_resampler(
-    l: &mut Likelihoods,
-    rng: &mut dyn RngCore,
-) -> Result<(Resamples, u32, f32), &'static str> {
+pub fn systematic_resampler(l: &mut Likelihoods, rng: &mut dyn RngCore) -> Result<(Resamples, u32, f32), &'static str> {
     let (lmin, lcum) = cumulative_likelihood(l)?;
 
     let uniform01: Uniform<f32> = Uniform::new(0f32, 1f32).unwrap();
@@ -421,11 +411,8 @@ where
 ///
 /// # Numerics:
 ///  If there are very few unique samples the roughening will collapse as it is not representative of the true state distribution.
-pub fn roughen_minmax<N: Copy + FromPrimitive + RealField, D: Dim>(
-    s: &mut Samples<N, D>,
-    k: f32,
-    rng: &mut dyn RngCore,
-) where
+pub fn roughen_minmax<N: Copy + FromPrimitive + RealField, D: Dim>(s: &mut Samples<N, D>, k: f32, rng: &mut dyn RngCore)
+where
     DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     let x_dim = s[0].shape_generic().0;
@@ -472,15 +459,10 @@ pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
     k: f32,
     rng: &mut dyn RngCore,
 ) where
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<D, ND>
-        + Allocator<ND, ND>
-        + Allocator<D>
-        + Allocator<ND>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D, ND> + Allocator<ND, ND> + Allocator<D> + Allocator<ND>,
 {
     // Roughening st.dev from scaled  and state dimensions
-    let sigma_scale =
-        N::from_f32(k * f32::pow(s.len() as f32, -1f32 / (noise.G.nrows() as f32))).unwrap();
+    let sigma_scale = N::from_f32(k * f32::pow(s.len() as f32, -1f32 / (noise.G.nrows() as f32))).unwrap();
     let mut coupling = noise.G.clone();
     for (i, mut c) in coupling.column_iter_mut().enumerate() {
         c *= sigma_scale * noise.q[i];
@@ -493,10 +475,14 @@ pub fn roughen_noise<N: Copy + FromPrimitive + RealField, D: Dim, ND: Dim>(
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> SampleState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<U1, D> + Allocator<D>,
 {
-    pub fn from_kalman(state: KalmanState<N, D>, samples: usize, rng: &mut dyn RngCore) -> Result<SampleState<N, D>, &'static str> {
+    pub fn from_kalman(
+        state: KalmanState<N, D>,
+        samples: usize,
+        rng: &mut dyn RngCore,
+    ) -> Result<SampleState<N, D>, &'static str> {
         let coupled_noise = CoupledNoise::from_correlated(&CorrelatedNoise { Q: state.X })?;
         let sampler = normal_noise_sampler_coupled(coupled_noise.G);
 
@@ -575,8 +561,7 @@ pub fn gaussian_observation_likelihood<'r, N: Copy + RealField + ToPrimitive, D:
     noise: &CorrelatedNoise<N, ZD>,
 ) -> impl Fn(&OVector<N, D>) -> f32 + 'r
 where
-    DefaultAllocator:
-        Allocator<D, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
+    DefaultAllocator: Allocator<D, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
 {
     // Observation Likelihood for correlated Gaussian noise
     let cholesky = noise.Q.clone().cholesky().unwrap();

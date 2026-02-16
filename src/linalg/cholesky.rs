@@ -15,7 +15,8 @@
 //! # Reference
 //! G+A: "Kalman filtering Theory and Practice" Mohinder S. Grewal, Angus P. Andrews QA402.3.G695 1995
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, OMatrix, RealField};
 
 use super::rcond;
 
@@ -161,7 +162,6 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-
         // Estimate the reciprocal condition number
         self.UCrcond(M)
     }
@@ -212,11 +212,7 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        if singular {
-            Err(())
-        } else {
-            Ok(())
-        }
+        if singular { Err(()) } else { Ok(()) }
     }
 
     /// In-place (destructive) inversion of upper triangular matrix in U.
@@ -251,11 +247,7 @@ impl<N: Copy + RealField> UDU<N> {
             }
         }
 
-        if singular {
-            Err(())
-        } else {
-            Ok(())
-        }
+        if singular { Err(()) } else { Ok(()) }
     }
 
     /// In-place recomposition of symmetric matrix from U'dU factor store in UD format.
@@ -345,8 +337,9 @@ impl<N: Copy + RealField> UDU<N> {
 
 #[cfg(test)]
 mod test {
-    use super::*;
     use nalgebra::matrix;
+
+    use super::*;
 
     #[test]
     /// Test UdU factor, inverse, recompose result in identity.

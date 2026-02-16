@@ -1,14 +1,12 @@
 /// Simple test with linear models.
 ///
 /// The models are built so that a 2D or 3D state can be tested.
-
-use nalgebra::Matrix2x1;
-use nalgebra::{allocator::Allocator, DefaultAllocator};
-use nalgebra::{vector, Matrix1, Matrix1x2, Matrix2, OVector, Vector1, Vector2};
-use nalgebra::{Const, Dim, U1, U2};
-
 use bayes_estimate::models::{KalmanEstimator, KalmanState};
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
+use nalgebra::allocator::Allocator;
+use nalgebra::{
+    Const, DefaultAllocator, Dim, Matrix1, Matrix1x2, Matrix2, Matrix2x1, OVector, U1, U2, Vector1, Vector2, vector,
+};
 
 use super::fat_estimators::*;
 use super::new_copy;
@@ -53,12 +51,8 @@ fn h_normalize(_z: &mut OVector<f64, Const<1>>, _z0: &OVector<f64, Const<1>>) {}
 /// Prediction und observation operations are performed and the expected KalmanState is checked.
 pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U1, U1>)
 where
-    DefaultAllocator: Allocator<D, D>
-    + Allocator<D>
-    + Allocator<U1, D>
-    + Allocator<D, U1>
-    + Allocator<U1>
-    + Allocator<U2, U2>,
+    DefaultAllocator:
+        Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, U1> + Allocator<U1> + Allocator<U2, U2>,
 {
     let d = est.dim();
 
@@ -97,22 +91,21 @@ where
         println!("pred={:.6}{:.6}", pp.x, pp.X);
         est.trace_state();
 
-        est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise).unwrap();
+        est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise)
+            .unwrap();
 
         let oo = est.kalman_state().unwrap();
         println!("obs={:.6}{:.6}", oo.x, oo.X);
         est.trace_state();
     }
 
-    est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise).unwrap();
+    est.observe_any(&z, h, h_normalize, &linear_obs_model, &co_obs_noise)
+        .unwrap();
 
     let xx = est.kalman_state().unwrap();
     println!("final={:.6}{:.6}", xx.x, xx.X);
 
-    expect_state(
-        &KalmanState::<f64, D> { x: xx.x, X: xx.X },
-        0.5 * est.allow_error_by(),
-    );
+    expect_state(&KalmanState::<f64, D> { x: xx.x, X: xx.X }, 0.5 * est.allow_error_by());
 }
 
 /// Test the KalmanState is as expected.

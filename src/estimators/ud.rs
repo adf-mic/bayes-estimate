@@ -9,8 +9,8 @@
 //! # References
 //! \[Bierman] "Factorisation Methods for Discrete Sequential Estimation" Gerald J. Bierman ISBN 0-12-097350-2
 
-use nalgebra::{allocator::Allocator, DefaultAllocator};
-use nalgebra::{Const, Dim, DimAdd, DimSum, OMatrix, OVector, RealField, U1};
+use nalgebra::allocator::Allocator;
+use nalgebra::{Const, DefaultAllocator, Dim, DimAdd, DimSum, OMatrix, OVector, RealField, U1};
 
 use crate::linalg::cholesky::UDU;
 use crate::linalg::rcond;
@@ -25,8 +25,8 @@ use crate::noise::{CorrelatedNoise, CoupledNoise, UncorrelatedNoise};
 /// The state covariance is represented as a U.d.U' factorisation, where U is upper triangular matrix (0 diagonal) and d is a diagonal vector.
 /// U and d are packed into a single UD Matrix, the lower Triangle ist not part of state representation.
 pub struct UDState<N: RealField, D: Dim>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// State vector
     pub x: OVector<N, D>,
@@ -37,8 +37,8 @@ pub struct UDState<N: RealField, D: Dim>
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Create a UDState for given state dimensions.
     ///
@@ -46,11 +46,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     pub fn new(UD: OMatrix<N, D, D>, x: OVector<N, D>) -> Self {
         assert_eq!(x.nrows(), UD.nrows(), "x rows must be == UD rows");
 
-        UDState {
-            UD,
-            x,
-            udu: UDU::new(),
-        }
+        UDState { UD, x, udu: UDU::new() }
     }
 
     pub fn predict<QD: Dim>(
@@ -59,9 +55,9 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         x_pred: &OVector<N, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
-        where
-            D: DimAdd<QD>,
-            DefaultAllocator: Allocator<DimSum<D, QD>, U1> + Allocator<D, QD> + Allocator<QD>,
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>, U1> + Allocator<D, QD> + Allocator<QD>,
     {
         let mut scratch = self.new_predict_scratch(noise.q.shape_generic().0);
         self.predict_use_scratch(&mut scratch, x_pred, fx, noise)
@@ -78,8 +74,8 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &'static str>
-        where
-            DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
+    where
+        DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {
         let mut scratch = self.new_observe_scratch();
         UDState::observe_innovation_use_scratch(self, &mut scratch, s, hx, noise)
@@ -87,8 +83,8 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 }
 
 impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     fn state<'e>(&self) -> Result<OVector<N, D>, &'e str> {
         KalmanEstimator::kalman_state(self).map(|r| r.x)
@@ -96,8 +92,8 @@ impl<N: Copy + RealField, D: Dim> Estimator<N, D> for UDState<N, D>
 }
 
 impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -117,8 +113,8 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for UDState<N, D>
 }
 
 impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Derive the KalmanState from the UDState.
     ///
@@ -130,10 +126,7 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
         let mut X = self.UD.columns_generic(0, x_shape).into_owned();
         UDU::UdUrecompose(&mut X);
 
-        Ok(KalmanState {
-            x: self.x.clone(),
-            X,
-        })
+        Ok(KalmanState { x: self.x.clone(), X })
     }
 }
 
@@ -141,16 +134,16 @@ impl<N: Copy + RealField, D: Dim> KalmanEstimator<N, D> for UDState<N, D>
 ///
 /// Noise represented as the noise covariance as a factorised UdU' matrix.
 pub struct CorrelatedFactorNoise<N: RealField, D: Dim>
-    where
-        DefaultAllocator: Allocator<D, D>,
+where
+    DefaultAllocator: Allocator<D, D>,
 {
     /// Noise covariance
     pub UD: OMatrix<N, D, D>,
 }
 
 impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
-    where
-        DefaultAllocator: Allocator<D, D>,
+where
+    DefaultAllocator: Allocator<D, D>,
 {
     /// Creates a CorrelatedFactorNoise from an CorrelatedNoise.
     /// The CorrelatedNoise must be PSD.
@@ -165,8 +158,8 @@ impl<N: Copy + RealField, D: Dim> CorrelatedFactorNoise<N, D>
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     /// Special Linear 'hx' observe for correlated factorised noise.
     ///
@@ -181,8 +174,8 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         h_normalize: fn(&mut OVector<N, ZD>, &OVector<N, ZD>),
         noise_factor: &CorrelatedFactorNoise<N, ZD>,
     ) -> Result<N, &'static str>
-        where
-            DefaultAllocator: Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<ZD>,
+    where
+        DefaultAllocator: Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<ZD>,
     {
         let x_size = self.x.nrows();
         let z_size = z.nrows();
@@ -227,8 +220,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         for o in 0..z_size {
             // Update UD and extract gain
             GIHx.row(o).transpose_to(&mut scratch.a);
-            let rcond = UDState::observeUD(self, &mut scratch, noise_factor.UD[(o, o)])
-                .unwrap_or(self.udu.minus_one);
+            let rcond = UDState::observeUD(self, &mut scratch, noise_factor.UD[(o, o)]).unwrap_or(self.udu.minus_one);
             rcond::check_positive(rcond, "S not PD in observe")?;
             if rcond < rcondmin {
                 rcondmin = rcond;
@@ -245,9 +237,9 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
 ///
 /// Provides temporary variables for prediction calculation.
 pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
-    where
-        D: DimAdd<QD>,
-        DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>>,
+where
+    D: DimAdd<QD>,
+    DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>>,
 {
     pub G: OMatrix<N, D, QD>,
     pub d: OVector<N, DimSum<D, QD>>,
@@ -259,8 +251,8 @@ pub struct PredictScratch<N: RealField, D: Dim, QD: Dim>
 ///
 /// Provides temporary variables for observe calculation.
 pub struct ObserveScratch<N: RealField, D: Dim>
-    where
-        DefaultAllocator: Allocator<D>,
+where
+    DefaultAllocator: Allocator<D>,
 {
     pub w: OVector<N, D>,
     pub a: OVector<N, D>,
@@ -269,13 +261,13 @@ pub struct ObserveScratch<N: RealField, D: Dim>
 }
 
 impl<N: Copy + RealField, D: Dim> UDState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn new_predict_scratch<QD: Dim>(&self, qd: QD) -> PredictScratch<N, D, QD>
-        where
-            D: DimAdd<QD>,
-            DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>, U1>,
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<D, QD> + Allocator<DimSum<D, QD>, U1>,
     {
         // x + qd rows
         let xqd_size = self.UD.shape_generic().1.add(qd);
@@ -304,15 +296,14 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         fx: &OMatrix<N, D, D>,
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'static str>
-        where
-            D: DimAdd<QD>,
-            DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     {
         self.x = x_pred.clone();
 
         // Predict UD from model
-        let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q)
-            .unwrap_or(self.udu.minus_one);
+        let rcond = UDState::predictGq(self, scratch, &fx, &noise.G, &noise.q).unwrap_or(self.udu.minus_one);
         rcond::check_non_negative(rcond, "X not PSD").map(|()| rcond)
     }
 
@@ -323,8 +314,8 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         hx: &OMatrix<N, ZD, D>,
         noise: &UncorrelatedNoise<N, ZD>,
     ) -> Result<N, &'static str>
-        where
-            DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
+    where
+        DefaultAllocator: Allocator<ZD, D> + Allocator<ZD>,
     {
         let z_size = s.nrows();
 
@@ -338,8 +329,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
             }
             // Update UD and extract gain
             hx.row(o).transpose_to(&mut scratch.a);
-            let rcond = UDState::observeUD(self, scratch, noise.q[o])
-                .unwrap_or(self.udu.minus_one);
+            let rcond = UDState::observeUD(self, scratch, noise.q[o]).unwrap_or(self.udu.minus_one);
             if rcond < rcondmin {
                 rcondmin = rcond;
             }
@@ -360,18 +350,16 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         G: &OMatrix<N, D, QD>,
         q: &OVector<N, QD>,
     ) -> Result<N, ()>
-        where
-            D: DimAdd<QD>,
-            DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
+    where
+        D: DimAdd<QD>,
+        DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     {
         let nx_ = self.x.shape_generic().0;
         let nx = nx_.value();
         let nq_ = q.shape_generic().0;
 
         // Augment d with q, UD with G
-        scratch.d
-            .rows_generic_mut(nx, nq_)
-            .copy_from(q);
+        scratch.d.rows_generic_mut(nx, nq_).copy_from(q);
         scratch.G.copy_from(G);
 
         // U=Fx*U and diagonals retrieved
@@ -379,9 +367,7 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
             // nx-1..1
             let mut UD_j = self.UD.column_mut(j);
             // Prepare d as temporary
-            scratch.d
-                .rows_range_mut(0..j + 1)
-                .copy_from(&UD_j.rows_range(0..j + 1));
+            scratch.d.rows_range_mut(0..j + 1).copy_from(&UD_j.rows_range(0..j + 1));
 
             // Lower triangle of UD is implicitly empty
             let Fx_j = Fx.column(j);
@@ -462,17 +448,20 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
     }
 
     // MWG-S calculation of 'e' from for a UD row k
-    fn calce<QD: Dim>(&self, scratch: & PredictScratch<N, D, QD>, nx_: D, nq_: QD, k: usize) -> N
+    fn calce<QD: Dim>(&self, scratch: &PredictScratch<N, D, QD>, nx_: D, nq_: QD, k: usize) -> N
     where
         D: DimAdd<QD>,
         DefaultAllocator: Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
     {
-        self.UD.row(k)
+        self.UD
+            .row(k)
             .columns_generic(0, nx_)
             .tr_dot(&scratch.dv.rows_generic(0, nx_))
-            + scratch.G.row(k)
-            .columns_generic(0, nq_)
-            .tr_dot(&scratch.dv.rows_generic(nx_.value(), nq_))
+            + scratch
+                .G
+                .row(k)
+                .columns_generic(0, nq_)
+                .tr_dot(&scratch.dv.rows_generic(nx_.value(), nq_))
     }
 
     /// Linear UD factorisation update from \[Bierman\] p.100.
@@ -493,12 +482,9 @@ impl<N: Copy + RealField, D: Dim> UDState<N, D>
         // b(n) is Unweighted Kalman gain
 
         // Compute b = DU'h, a = U'h
-        for j in (1..n).rev() { // n-1..1
-            let t = self
-                .UD
-                .column(j)
-                .rows_range(0..j)
-                .dot(&scratch.a.rows_range(0..j));
+        for j in (1..n).rev() {
+            // n-1..1
+            let t = self.UD.column(j).rows_range(0..j).dot(&scratch.a.rows_range(0..j));
             scratch.a[j] += t;
             scratch.b[j] = self.UD[(j, j)] * scratch.a[j];
         }

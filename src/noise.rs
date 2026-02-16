@@ -4,11 +4,12 @@
 //!
 //! Linear noise models are represented as structs.
 
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{Const, DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::cholesky::UDU;
-use crate::matrix;
 use crate::linalg::rcond::check_non_negative;
+use crate::matrix;
 
 /// Additive noise.
 ///
@@ -61,9 +62,10 @@ where
     }
 
     /// Creates a CorrelatedNoise from an UncorrelatedNoise.
-    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self
-    {
-        CorrelatedNoise{ Q: OMatrix::from_diagonal(&uncorrelated.q) }
+    pub fn from_uncorrelated(uncorrelated: &'a UncorrelatedNoise<N, D>) -> Self {
+        CorrelatedNoise {
+            Q: OMatrix::from_diagonal(&uncorrelated.q),
+        }
     }
 }
 
@@ -108,15 +110,27 @@ mod tests {
     /// Simply make sure semi-definite correlated noise can be factorised
     #[test]
     fn correlated_zero_diagonal() {
-        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::<f32>::zeros() }).unwrap();
-        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(1., 0., 0., 0.) }).unwrap();
-        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 0., 0., 1.) }).unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise {
+            Q: Matrix2::<f32>::zeros(),
+        })
+        .unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise {
+            Q: Matrix2::new(1., 0., 0., 0.),
+        })
+        .unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise {
+            Q: Matrix2::new(0., 0., 0., 1.),
+        })
+        .unwrap();
     }
 
     /// Simply make sure non semi-definite correlated noise cannot be factorised
     #[test]
     #[should_panic(expected = "Q not PSD")]
     fn correlated_not_semi_definite() {
-        CoupledNoise::from_correlated(&CorrelatedNoise{ Q: Matrix2::new(0., 1., 1., 1.) }).unwrap();
+        CoupledNoise::from_correlated(&CorrelatedNoise {
+            Q: Matrix2::new(0., 1., 1., 1.),
+        })
+        .unwrap();
     }
 }

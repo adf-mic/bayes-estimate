@@ -9,12 +9,12 @@
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, OMatrix, OVector, RealField};
 
 use crate::linalg::rcond;
 use crate::models::{
-    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator,
-    KalmanState,
+    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, InformationState, KalmanEstimator, KalmanState,
 };
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
@@ -28,8 +28,8 @@ where
 }
 
 impl<N: RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -82,15 +82,10 @@ where
     }
 }
 
-impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD>
-    for InformationState<N, D>
+impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationState<N, D>
 where
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<D, ZD>
-        + Allocator<ZD, D>
-        + Allocator<ZD, ZD>
-        + Allocator<D>
-        + Allocator<ZD>,
+    DefaultAllocator:
+        Allocator<D, D> + Allocator<D, ZD> + Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
 {
     fn observe_innovation<'e>(
         &mut self,
@@ -99,12 +94,7 @@ where
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'e str> {
         let x = self.state()?;
-        let noise_inv = noise
-            .Q
-            .clone()
-            .cholesky()
-            .ok_or("Q not PD in observe")?
-            .inverse();
+        let noise_inv = noise.Q.clone().cholesky().ok_or("Q not PD in observe")?.inverse();
         let info = self.observe_info(hx, &noise_inv, &(s + hx * x));
         self.add_information(&info);
 
@@ -126,8 +116,7 @@ where
         noise: &CoupledNoise<N, D, QD>,
     ) -> Result<N, &'e str>
     where
-        DefaultAllocator:
-            Allocator<QD, QD> + Allocator<D, QD> + Allocator<QD, D> + Allocator<QD>,
+        DefaultAllocator: Allocator<QD, QD> + Allocator<D, QD> + Allocator<QD, D> + Allocator<QD>,
     {
         let I_shape = self.I.shape_generic();
 
@@ -169,8 +158,7 @@ where
         z: &OVector<N, ZD>,
     ) -> InformationState<N, D>
     where
-        DefaultAllocator:
-            Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<D, ZD> + Allocator<ZD>,
+        DefaultAllocator: Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<D, ZD> + Allocator<ZD>,
     {
         // Observation Information
         let HxTZI = hx.tr_mul(noise_inv);

@@ -6,13 +6,12 @@
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, OMatrix, OVector, RealField};
 use num_traits::FromPrimitive;
 
 use crate::linalg::rcond;
-use crate::models::{
-    Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState,
-};
+use crate::models::{Estimator, ExtendedLinearObserver, ExtendedLinearPredictor, KalmanEstimator, KalmanState};
 use crate::noise::CorrelatedNoise;
 
 impl<N: RealField, D: Dim> Estimator<N, D> for KalmanState<N, D>
@@ -25,8 +24,8 @@ where
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn try_from(state: KalmanState<N, D>) -> Result<Self, &'static str> {
         rcond::check_non_negative(rcond::rcond_symmetric(&state.X), "X not PSD")?;
@@ -65,12 +64,8 @@ where
 
 impl<N: RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for KalmanState<N, D>
 where
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<ZD, ZD>
-        + Allocator<ZD, D>
-        + Allocator<D, ZD>
-        + Allocator<D>
-        + Allocator<ZD>,
+    DefaultAllocator:
+        Allocator<D, D> + Allocator<ZD, ZD> + Allocator<ZD, D> + Allocator<D, ZD> + Allocator<D> + Allocator<ZD>,
 {
     fn observe_innovation<'e>(
         &mut self,

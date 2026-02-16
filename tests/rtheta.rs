@@ -1,14 +1,14 @@
 /// A non-linear test with range angle observation model.
 ///
 /// The models are built so that a 2D or 3D state can be tested.
-
 use std::f64::consts::PI;
-
-use nalgebra::{allocator::Allocator, Const, DefaultAllocator, Dim, U1, U2, vector, DMatrix, DVector, dvector, dmatrix};
-use nalgebra::{matrix, OMatrix, OVector, Vector2};
 
 use bayes_estimate::models::{KalmanEstimator, KalmanState};
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
+use nalgebra::allocator::Allocator;
+use nalgebra::{
+    Const, DMatrix, DVector, DefaultAllocator, Dim, OMatrix, OVector, U1, U2, Vector2, dmatrix, dvector, matrix, vector,
+};
 
 use super::fat_estimators::*;
 use super::new_copy;
@@ -91,40 +91,44 @@ where
 pub fn test_estimator<D: Dim>(est: &mut dyn FatEstimator<D, U2, U2>, expect_x: DVector<f64>, expect_X: DMatrix<f64>)
 where
     DefaultAllocator: Allocator<D, D>
-    + Allocator<D>
-    + Allocator<U1, D>
-    + Allocator<D, U1>
-    + Allocator<U1>
-    + Allocator<U2, D>
-    + Allocator<D, U2>
-    + Allocator<U2>
-    + Allocator<U2, U2>,
+        + Allocator<D>
+        + Allocator<U1, D>
+        + Allocator<D, U1>
+        + Allocator<U1>
+        + Allocator<U2, D>
+        + Allocator<D, U2>
+        + Allocator<U2>
+        + Allocator<U2, U2>,
 {
     let d = est.dim();
 
-    let F = new_copy(d, d,
-                     matrix![
-                0.9, 0.1, 0.0;
-                0.0, 1.0, 0.0;
-                0.0, 0.0, 1.0
-            ],
+    let F = new_copy(
+        d,
+        d,
+        matrix![
+            0.9, 0.1, 0.0;
+            0.0, 1.0, 0.0;
+            0.0, 0.0, 1.0
+        ],
     );
     let additive_noise = CoupledNoise {
         q: Vector2::new(X_NOISE.powi(2), Y_NOISE.powi(2)),
-        G: new_copy(d, Const::<2>,
-                    matrix![
-                    1.0, XY_NOISE_COUPLING;
-                    XY_NOISE_COUPLING, 1.0;
-                    G_COUPLING, G_COUPLING
-                ],
+        G: new_copy(
+            d,
+            Const::<2>,
+            matrix![
+                1.0, XY_NOISE_COUPLING;
+                XY_NOISE_COUPLING, 1.0;
+                G_COUPLING, G_COUPLING
+            ],
         ),
     };
 
     let co_obs_noise = CorrelatedNoise {
         Q: matrix![
-                RANGE_NOISE.powi(2), RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION;
-                RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION, ANGLE_NOISE.powi(2)
-            ],
+            RANGE_NOISE.powi(2), RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION;
+            RANGE_NOISE * ANGLE_NOISE * Z_CORRELATION, ANGLE_NOISE.powi(2)
+        ],
     };
 
     // True position
@@ -135,12 +139,14 @@ where
     let init_state: KalmanState<f64, D> = KalmanState {
         // Choose initial y so that the estimated position should pass through 0 and thus the observed angle be discontinues
         x: new_copy(d, Const::<1>, vector![0., -0.05, 0.0]),
-        X: new_copy(d, d,
-                    matrix![
-                    INIT_X_NOISE.powi(2), INIT_XY_CORRELATION, 0.;
-                    INIT_XY_CORRELATION, INIT_Y_NOISE.powi(2), INIT_Y2_CORRELATION;
-                    0., INIT_Y2_CORRELATION, INIT_2_NOISE.powi(2)
-                ],
+        X: new_copy(
+            d,
+            d,
+            matrix![
+                INIT_X_NOISE.powi(2), INIT_XY_CORRELATION, 0.;
+                INIT_XY_CORRELATION, INIT_Y_NOISE.powi(2), INIT_Y2_CORRELATION;
+                0., INIT_Y2_CORRELATION, INIT_2_NOISE.powi(2)
+            ],
         ),
     };
 
@@ -169,7 +175,8 @@ where
     let ff = est.kalman_state().unwrap();
     expect_state(
         &KalmanState::<f64, D> { x: ff.x, X: ff.X },
-        expect_x, expect_X,
+        expect_x,
+        expect_X,
         est.allow_error_by(),
     );
 }

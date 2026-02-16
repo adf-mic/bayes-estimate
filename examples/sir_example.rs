@@ -2,13 +2,12 @@
 //!
 //! A Sampling Importance Resampling position estimator.
 
-use nalgebra::{Vector2, U2};
-use num_traits::Pow;
-use rand::{Rng, RngCore};
-
 use bayes_estimate::estimators::sir;
 use bayes_estimate::estimators::sir::SampleStateDraw;
 use bayes_estimate::models::Estimator;
+use nalgebra::{U2, Vector2};
+use num_traits::Pow;
+use rand::{Rng, RngCore};
 use sir::SampleState;
 
 fn main() {
@@ -29,19 +28,17 @@ fn main() {
     // We make an observation that we appear to be in a circle 50 wide, positioned at 100,100
     let in_circle = |state: &Vector2<N>| {
         let dist2: N = (state[0] - 100.).pow(2) + (state[1] - 100.).pow(2);
-        if dist2.sqrt() <= 50. {
-            1.
-        } else {
-            0.
-        }
+        if dist2.sqrt() <= 50. { 1. } else { 0. }
     };
     estimate.observe(in_circle);
 
     // Update our position estimate, for this we need a resampler and a roughener
     let mut roughener = |s: &mut sir::Samples<N, U2>, rng: &mut dyn RngCore| sir::roughen_minmax(s, 1., rng);
-    let mut draw = SampleStateDraw { state: estimate, rng: &mut rng };
-    draw
-        .update_resample(&mut sir::standard_resampler, &mut roughener)
+    let mut draw = SampleStateDraw {
+        state: estimate,
+        rng: &mut rng,
+    };
+    draw.update_resample(&mut sir::standard_resampler, &mut roughener)
         .unwrap();
     println!("{}", draw.state.state().unwrap());
 

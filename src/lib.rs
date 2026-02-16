@@ -19,13 +19,13 @@
 
 #![no_std]
 
-extern crate core;
 extern crate alloc;
+extern crate core;
 
 /// Library represents models, noise and estimators.
+pub mod estimators;
 pub mod models;
 pub mod noise;
-pub mod estimators;
 
 mod linalg;
 mod matrix;

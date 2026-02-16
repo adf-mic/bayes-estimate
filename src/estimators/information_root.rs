@@ -6,16 +6,12 @@
 //!
 //! The linear representation can also be used for non-linear systems by using linearised models.
 
-use nalgebra::{
-    allocator::Allocator, Const, DefaultAllocator, Dim, DimAdd, DimMin, DimMinimum, DimSum, U1,
-};
-use nalgebra::{OMatrix, OVector, QR, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{Const, DefaultAllocator, Dim, DimAdd, DimMin, DimMinimum, DimSum, OMatrix, OVector, QR, RealField, U1};
 
 use crate::linalg::cholesky::UDU;
 use crate::linalg::rcond;
-use crate::models::{
-    Estimator, ExtendedLinearObserver, InformationState, KalmanEstimator, KalmanState,
-};
+use crate::models::{Estimator, ExtendedLinearObserver, InformationState, KalmanEstimator, KalmanState};
 use crate::noise::{CorrelatedNoise, CoupledNoise};
 
 /// Information Root State.
@@ -42,8 +38,7 @@ where
 
     fn try_from(state: InformationState<N, D>) -> Result<Self, Self::Error> {
         // Information Root, R'.R = I
-        let R = state.I.clone().cholesky().ok_or("I not PD")?
-            .l().transpose();
+        let R = state.I.clone().cholesky().ok_or("I not PD")?.l().transpose();
 
         // Information Root state, r=inv(R)'.i
         let shape = R.shape_generic();
@@ -55,8 +50,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> InformationRootState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     pub fn information_state<'e>(&self) -> Result<InformationState<N, D>, &'e str> {
         // Information, I = R.R'
@@ -79,8 +74,8 @@ where
 }
 
 impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRootState<N, D>
-    where
-        DefaultAllocator: Allocator<D, D> + Allocator<D>,
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
     type Error = &'static str;
 
@@ -94,7 +89,7 @@ impl<N: Copy + RealField, D: Dim> TryFrom<KalmanState<N, D>> for InformationRoot
 
         // Information Root state, r=R*x
         let r = &R * &state.x;
-        Ok( InformationRootState { r, R } )
+        Ok(InformationRootState { r, R })
     }
 }
 
@@ -116,14 +111,9 @@ where
     }
 }
 
-impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD>
-    for InformationRootState<N, D>
+impl<N: Copy + RealField, D: Dim, ZD: Dim> ExtendedLinearObserver<N, D, ZD> for InformationRootState<N, D>
 where
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<ZD, D>
-        + Allocator<ZD, ZD>
-        + Allocator<D>
-        + Allocator<ZD>,
+    DefaultAllocator: Allocator<D, D> + Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
     D: DimAdd<ZD> + DimAdd<U1>,
     DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
     DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
@@ -159,10 +149,8 @@ where
     ) -> Result<(), &'static str>
     where
         D: DimAdd<QD>,
-        DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
-            + Allocator<DimSum<D, QD>>
-            + Allocator<D, QD>
-            + Allocator<QD>,
+        DefaultAllocator:
+            Allocator<DimSum<D, QD>, DimSum<D, QD>> + Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
         DimSum<D, QD>: DimMin<DimSum<D, QD>>,
         DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
             + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
@@ -173,8 +161,7 @@ where
             return Err("Fx not invertible")?;
         }
 
-        self.predict_inv_model(x_pred, &Fx_inv, noise)
-            .map(|_rcond| {})
+        self.predict_inv_model(x_pred, &Fx_inv, noise).map(|_rcond| {})
     }
 
     pub fn predict_inv_model<QD: Dim>(
@@ -185,10 +172,8 @@ where
     ) -> Result<N, &'static str>
     where
         D: DimAdd<QD>,
-        DefaultAllocator: Allocator<DimSum<D, QD>, DimSum<D, QD>>
-            + Allocator<DimSum<D, QD>>
-            + Allocator<D, QD>
-            + Allocator<QD>,
+        DefaultAllocator:
+            Allocator<DimSum<D, QD>, DimSum<D, QD>> + Allocator<DimSum<D, QD>> + Allocator<D, QD> + Allocator<QD>,
         DimSum<D, QD>: DimMin<DimSum<D, QD>>,
         DefaultAllocator: Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>>
             + Allocator<DimMinimum<DimSum<D, QD>, DimSum<D, QD>>, DimSum<D, QD>>,
@@ -208,12 +193,10 @@ where
         let x: OMatrix<N, D, QD> = &RFxI * &Gqr;
         let x_size = x_pred.shape_generic().0;
         let q_size = noise.q.shape_generic().0;
-        A.generic_view_mut((q_size.value(), 0), (x_size, q_size))
-            .copy_from(&x);
+        A.generic_view_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
         A.generic_view_mut((q_size.value(), q_size.value()), (x_size, x_size))
             .copy_from(&RFxI);
-        A.generic_view_mut((q_size.value(), 0), (x_size, q_size))
-            .copy_from(&x);
+        A.generic_view_mut((q_size.value(), 0), (x_size, q_size)).copy_from(&x);
         A.generic_view_mut((q_size.value(), q_size.value()), (x_size, x_size))
             .copy_from(&RFxI);
 
@@ -236,11 +219,7 @@ where
         noise_inv: &OMatrix<N, ZD, ZD>, // Inverse of correlated noise model
     ) -> Result<(), &'e str>
     where
-        DefaultAllocator: Allocator<D, D>
-            + Allocator<ZD, D>
-            + Allocator<ZD, ZD>
-            + Allocator<D>
-            + Allocator<ZD>,
+        DefaultAllocator: Allocator<D, D> + Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
         D: DimAdd<ZD> + DimAdd<U1>,
         DefaultAllocator: Allocator<DimSum<D, ZD>, DimSum<D, U1>> + Allocator<DimSum<D, ZD>>,
         DimSum<D, ZD>: DimMin<DimSum<D, U1>>,
@@ -258,8 +237,7 @@ where
         let xd = self.r.shape_generic().0;
         // Prefill with identity for top left and zero's in off diagonals
         let mut A = OMatrix::identity_generic(xd.add(z.shape_generic().0), xd.add(Const::<1>));
-        A.generic_view_mut((0, 0), (x_size, x_size))
-            .copy_from(&self.R);
+        A.generic_view_mut((0, 0), (x_size, x_size)).copy_from(&self.R);
         A.generic_view_mut((0, x_size.value()), (x_size, Const::<1>))
             .copy_from(&self.r);
         A.generic_view_mut((x_size.value(), 0), (z_size, x_size))
