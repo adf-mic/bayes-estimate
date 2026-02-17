@@ -28,7 +28,7 @@ impl<N: Copy + FromPrimitive + RealField, D: Dim> KalmanState<N, D>
     where
         DefaultAllocator: Allocator<D, D> + Allocator<D>,
 {
-    pub fn try_from(state: KalmanState<N, D>) -> Result<Self, &'static str> {
+    pub fn validate_PSD(state: KalmanState<N, D>) -> Result<Self, &'static str> {
         rcond::check_non_negative(rcond::rcond_symmetric(&state.X), "X not PSD")?;
 
         Ok(state)
