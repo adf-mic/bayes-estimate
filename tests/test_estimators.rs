@@ -11,14 +11,11 @@
 use std::f64;
 
 use bayes_estimate::estimators::sir::{SampleState, SampleStateDraw};
-use fat_estimators::*;
-use nalgebra::allocator::Allocator;
-use nalgebra::storage::Storage;
-use nalgebra::{Const, DVector, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, RealField, Vector2, dmatrix, dvector};
+use nalgebra::{Const, DVector, Dyn, Vector2, dmatrix, dvector};
 
-mod fat_estimators;
-mod rtheta;
-mod simple;
+mod common;
+use common::fat_estimators::*;
+use common::{rtheta, simple};
 
 // Test with 2D state using fixed matrix size.
 const D2: Const<2> = Const::<2>;
@@ -263,16 +260,4 @@ fn rtheta_sir() {
         kalman_roughening: true,
     };
     rtheta::test_estimator(&mut state, expect_x, expect_X);
-}
-
-/// Create a Dyn or Static copy.
-fn new_copy<N: RealField, R: Dim, C: Dim, R1: Dim, C1: Dim, S1: Storage<N, R1, C1>>(
-    r: R,
-    c: C,
-    m: Matrix<N, R1, C1, S1>,
-) -> OMatrix<N, R, C>
-where
-    DefaultAllocator: Allocator<R, C>,
-{
-    OMatrix::<N, R, C>::from_iterator_generic(r, c, m.view_range(0..r.value(), 0..c.value()).iter().cloned())
 }

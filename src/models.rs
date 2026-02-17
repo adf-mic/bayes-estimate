@@ -5,9 +5,28 @@
 //! Linear models are represented as structs.
 //! Common Bayesian discrete system estimation operations are defined as traits.
 
-use nalgebra::{allocator::Allocator, DefaultAllocator, Dim, OMatrix, OVector, RealField};
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, OMatrix, OVector, RealField, U1};
 
 use crate::noise::CorrelatedNoise;
+
+/// Result of an observation with diagnostics.
+///
+/// Contains the log-likelihood of the measurement given the state,
+/// the innovation (residual), and the innovation covariance.
+/// Used for model probability updates in Interacting Multiple Model (IMM) filters.
+#[derive(Clone, Debug)]
+pub struct ObserveDiagnostics<N: RealField, ZD: Dim>
+where
+    DefaultAllocator: Allocator<ZD> + Allocator<ZD, ZD> + Allocator<U1, ZD>,
+{
+    /// Log-likelihood of the measurement: ln(p(z|x))
+    pub log_likelihood: N,
+    /// Innovation (residual): z - z_predicted
+    pub innovation: OVector<N, ZD>,
+    /// Innovation covariance S
+    pub innovation_covariance: OMatrix<N, ZD, ZD>,
+}
 
 /// A state estimator.
 pub trait Estimator<N: RealField, D: Dim>
@@ -38,8 +57,7 @@ where
 /// Uses a functional state observation model with additive noise.
 pub trait FunctionalObserver<N: RealField, D: Dim, ZD: Dim>
 where
-    DefaultAllocator:
-        Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
+    DefaultAllocator: Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD>,
 {
     /// Uses the functional state observation with additive noise.
     fn observe(
@@ -48,6 +66,25 @@ where
         h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &str>;
+}
+
+/// A functional state observer that returns diagnostics.
+///
+/// Uses a functional state observation model with additive noise.
+/// Returns observe diagnostics, which are useful for
+/// Interacting Multiple Model (IMM) filters to update model probabilities.
+pub trait FunctionalObserverDiagnostics<N: RealField, D: Dim, ZD: Dim>
+where
+    DefaultAllocator:
+        Allocator<ZD, D> + Allocator<ZD, ZD> + Allocator<D> + Allocator<ZD> + Allocator<U1, ZD> + Allocator<D, ZD>,
+{
+    /// Observes with measurement and returns diagnostics.
+    fn observe_with_diagnostics(
+        &mut self,
+        z: &OVector<N, ZD>,
+        h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
+        noise: &CorrelatedNoise<N, ZD>,
+    ) -> Result<ObserveDiagnostics<N, ZD>, &'static str>;
 }
 
 /// Kalman state.

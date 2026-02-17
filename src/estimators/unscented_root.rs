@@ -10,13 +10,18 @@
 //! estimate of the distribution. The transforms can be optimised for particular functions using parameterized weights.
 //! See: Van Der Merwe, R. and Wan, E.A. The Square-Root Unscented Kalman Filter for State and Parameter-Estimation. 2001.
 
-use nalgebra::{allocator::Allocator, stack, DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, Vector, U1};
 use alloc::vec::Vec;
 
-use crate::models::{Estimator, FunctionalObserver, FunctionalPredictor, KalmanEstimator, KalmanState};
-use crate::noise::{CorrelatedNoise};
-use crate::estimators::unscented::UnscentedWeights;
+use nalgebra::allocator::Allocator;
+use nalgebra::{DefaultAllocator, Dim, Dyn, Matrix, OMatrix, OVector, RealField, StorageMut, U1, Vector, stack};
 use num_traits::FromPrimitive;
+
+use crate::estimators::unscented::UnscentedWeights;
+use crate::models::{
+    Estimator, FunctionalObserver, FunctionalObserverDiagnostics, FunctionalPredictor, KalmanEstimator, KalmanState,
+    ObserveDiagnostics,
+};
+use crate::noise::CorrelatedNoise;
 
 /// 'unscented' square root state estimation.
 pub struct UnscentedRootState<N: RealField, D: Dim>
@@ -28,7 +33,7 @@ where
     /// Square root state covariance matrix (symmetric positive semi-definite)
     pub S: OMatrix<N, D, D>,
 
-    pub w : UnscentedWeights<N>
+    pub w: UnscentedWeights<N>,
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> Estimator<N, D> for UnscentedRootState<N, D>
@@ -46,8 +51,8 @@ where
 {
     fn kalman_state<'e>(&self) -> Result<KalmanState<N, D>, &'e str> {
         Ok(KalmanState {
-            x : self.x.clone(),
-            X : &self.S * &self.S.transpose()
+            x: self.x.clone(),
+            X: &self.S * &self.S.transpose(),
         })
     }
 }
@@ -59,12 +64,12 @@ where
     pub fn from_kalman_state(state: KalmanState<N, D>, alpha: N, beta: N) -> Result<Self, &'static str> {
         let xx = state.x.nrows();
         let mut state_chol = state.X.clone_owned();
-        cholesky_psd(&mut state_chol).ok_or("state covariance not PSD") ?;
+        cholesky_psd(&mut state_chol).ok_or("state covariance not PSD")?;
 
         Ok(UnscentedRootState {
             x: state.x,
             S: state_chol,
-            w: UnscentedWeights::new_weights(xx, alpha, beta)
+            w: UnscentedWeights::new_weights(xx, alpha, beta),
         })
     }
 
@@ -84,12 +89,11 @@ where
         }
         sigma_points
     }
-
 }
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> UnscentedRootState<N, D>
 where
-    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, Dyn>
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, Dyn>,
 {
     /// Unscented state prediction with a functional prediction model and additive noise as a Cholesky factor.
     fn predict<QD: Dim>(
@@ -98,27 +102,26 @@ where
         noise_chol: &OMatrix<N, D, D>,
     ) -> Result<(), &'static str>
     where
-        DefaultAllocator: Allocator<QD> + Allocator<D, QD>
+        DefaultAllocator: Allocator<QD> + Allocator<D, QD>,
     {
         // Generate sigma points
         let sigma_points = self.sigma_points();
 
         // Predict sigma points through the predict model
-        let predict_points: Vec<OVector<N, D>> = sigma_points.iter()
-            .map(|point| f(point))
-            .collect();
+        let predict_points: Vec<OVector<N, D>> = sigma_points.iter().map(|point| f(point)).collect();
 
         // Compute predicted state mean
         self.x = self.w.mean(&predict_points);
 
         // Compute predicted square root covariance
-        let point_diff: Vec<OVector<N, D>> = predict_points.iter()
-            .map(|point| point - &self.x)
-            .collect();
+        let point_diff: Vec<OVector<N, D>> = predict_points.iter().map(|point| point - &self.x).collect();
 
-        let augmented_point_matrix = stack![ OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let augmented_point_matrix = stack![
+            OMatrix::<N, D, Dyn>::from_columns(&point_diff[1..]) * self.w.W_.sqrt(),
+            noise_chol
+        ];
         let R = augmented_point_matrix.transpose().qr().unpack_r();
-        let Sx: Matrix<N, D,  D, _> = R.rows_generic(0, self.x.shape_generic().0).transpose();
+        let Sx: Matrix<N, D, D, _> = R.rows_generic(0, self.x.shape_generic().0).transpose();
 
         self.S.copy_from(&Sx);
         cholesky_rank_one_update(&mut self.S, &mut point_diff[0].clone_owned(), self.w.Wc0);
@@ -127,10 +130,9 @@ where
     }
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D>
-    for UnscentedRootState<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim> FunctionalPredictor<N, D> for UnscentedRootState<N, D>
 where
-    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, Dyn>
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D> + Allocator<D, Dyn>,
 {
     /// Unscented state prediction with a functional prediction model and additive correlated noise.
     fn predict(
@@ -139,7 +141,7 @@ where
         noise: &CorrelatedNoise<N, D>,
     ) -> Result<(), &'static str> {
         let mut noise_chol = noise.Q.clone_owned();
-        cholesky_psd(&mut noise_chol).ok_or("predict noise not PSD") ?;
+        cholesky_psd(&mut noise_chol).ok_or("predict noise not PSD")?;
 
         self.predict(f, &noise_chol)
     }
@@ -147,9 +149,109 @@ where
 
 impl<N: Copy + FromPrimitive + RealField, D: Dim> UnscentedRootState<N, D>
 where
-    DefaultAllocator: Allocator<D, D>
-        + Allocator<D>
-        + Allocator<U1, D>,
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
+{
+    /// Unscented state observation with a functional observation model and additive noise as a Cholesky factor.
+    fn observe_with_diagnostics_internal<ZD: Dim>(
+        &mut self,
+        z: &OVector<N, ZD>,
+        h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
+        noise_chol: &OMatrix<N, ZD, ZD>,
+    ) -> Result<ObserveDiagnostics<N, ZD>, &'static str>
+    where
+        DefaultAllocator: Allocator<ZD>
+            + Allocator<U1, ZD>
+            + Allocator<ZD, D>
+            + Allocator<ZD, Dyn>
+            + Allocator<D, Dyn>
+            + Allocator<D, ZD>
+            + Allocator<ZD, ZD>,
+    {
+        // Generate sigma points
+        let sigma_points = self.sigma_points();
+
+        // Propagate sigma points through the observe model
+        let predicted_obs: Vec<OVector<N, ZD>> = sigma_points.iter().map(|point| h(point)).collect();
+
+        // Compute predicted observe mean
+        let predicted_obs_mean = self.w.mean(&predicted_obs);
+
+        // Compute cross-covariance
+        let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter().map(|point| point - &predicted_obs_mean).collect();
+
+        let state_differences: Vec<OVector<N, D>> = sigma_points.iter().map(|point| point - &self.x).collect();
+        let Pxy = self.w.cross_covariance(&state_differences, &obs_diff);
+
+        // Compute square root innovation covariance
+        let augmented_obs_matrix = stack![
+            OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),
+            noise_chol
+        ];
+        let R = augmented_obs_matrix.transpose().qr().unpack_r();
+        let mut Sy = R.rows_generic(0, z.shape_generic().0).transpose();
+        cholesky_rank_one_update(&mut Sy, &mut obs_diff[0].clone_owned(), self.w.Wc0);
+
+        // Innovation (residual)
+        let innovation = z - &predicted_obs_mean;
+
+        // Compute log-likelihood using the square-root innovation covariance Sy
+        // S = Sy * Sy^T, so:
+        // - log|S| = 2 * sum(log(diag(Sy)))
+        // - νᵀ S⁻¹ ν = ||Sy⁻¹ ν||² (solved using forward substitution)
+        let n = N::from_usize(z.nrows()).unwrap();
+        let two: N = N::from_usize(2).unwrap();
+
+        // Solve Sy * y = innovation for y (forward substitution)
+        // Then mahalanobis = ||y||^2 + ||Sy^T \ y||^2 (since S = Sy * Sy^T)
+        // Actually, S⁻¹ = Sy⁻ᵀ * Sy⁻¹, so νᵀS⁻¹ν = ||Sy⁻¹ν||²
+        let y = Sy
+            .solve_lower_triangular(&innovation)
+            .ok_or("Failed to solve in likelihood")?;
+        let mahalanobis_matrix: OMatrix<N, U1, U1> = y.transpose() * &y;
+        let mahalanobis = mahalanobis_matrix[(0, 0)];
+
+        // Log determinant: ln|S| = 2 * ln|Sy| = 2 * sum of log of diagonal
+        let mut log_det_sy: N = N::zero();
+        for i in 0..Sy.nrows() {
+            let diag = Sy[(i, i)];
+            if diag <= N::zero() {
+                return Err("Sy not PD in likelihood");
+            }
+            log_det_sy = log_det_sy + diag.ln();
+        }
+        let log_det_S = two * log_det_sy;
+
+        // Log-likelihood
+        let log_2pi = two * N::from_f32(core::f32::consts::PI).unwrap().ln();
+        let log_likelihood = N::from_f32(-0.5).unwrap() * (mahalanobis + log_det_S + n * log_2pi);
+
+        // Compute Kalman gain
+        let PxySyI = Sy.solve_lower_triangular(&Pxy.transpose()).unwrap();
+        let K = Sy.transpose().solve_upper_triangular(&PxySyI).unwrap().transpose();
+
+        // Update state
+        self.x += &K * &innovation;
+
+        // Update square root covariance using rank 1 cholesky updates
+        let Sy_clone = Sy.clone();
+        (K * Sy)
+            .column_iter_mut()
+            .for_each(|mut ki| cholesky_rank_one_update(&mut self.S, &mut ki, N::one().neg()));
+
+        // Innovation covariance: S = Sy * Sy^T
+        let innovation_covariance = &Sy_clone * Sy_clone.transpose();
+
+        Ok(ObserveDiagnostics {
+            log_likelihood,
+            innovation,
+            innovation_covariance,
+        })
+    }
+}
+
+impl<N: Copy + FromPrimitive + RealField, D: Dim> UnscentedRootState<N, D>
+where
+    DefaultAllocator: Allocator<D, D> + Allocator<D> + Allocator<U1, D>,
 {
     /// Unscented state observation with a functional observation model and additive noise as a Cholesky factor.
     fn observe<ZD: Dim>(
@@ -159,36 +261,34 @@ where
         noise_chol: &OMatrix<N, ZD, ZD>,
     ) -> Result<(), &'static str>
     where
-        DefaultAllocator:  Allocator<ZD> + Allocator<U1, ZD>
-        + Allocator<ZD, D>
-        + Allocator<ZD, Dyn>
-        + Allocator<D, Dyn>
-        + Allocator<D, ZD>
-        + Allocator<ZD, ZD>
+        DefaultAllocator: Allocator<ZD>
+            + Allocator<U1, ZD>
+            + Allocator<ZD, D>
+            + Allocator<ZD, Dyn>
+            + Allocator<D, Dyn>
+            + Allocator<D, ZD>
+            + Allocator<ZD, ZD>,
     {
         // Generate sigma points
         let sigma_points = self.sigma_points();
 
         // Propagate sigma points through the observe model
-        let predicted_obs: Vec<OVector<N, ZD>> = sigma_points.iter()
-            .map(|point| h(point))
-            .collect();
+        let predicted_obs: Vec<OVector<N, ZD>> = sigma_points.iter().map(|point| h(point)).collect();
 
         // Compute predicted observe mean
         let predicted_obs_mean = self.w.mean(&predicted_obs);
 
         // Compute cross-covariance
-        let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter()
-            .map(|point| point - &predicted_obs_mean)
-            .collect();
+        let obs_diff: Vec<OVector<N, ZD>> = predicted_obs.iter().map(|point| point - &predicted_obs_mean).collect();
 
-        let state_differences: Vec<OVector<N, D>> = sigma_points.iter()
-            .map(|point| point - &self.x)
-            .collect();
+        let state_differences: Vec<OVector<N, D>> = sigma_points.iter().map(|point| point - &self.x).collect();
         let Pxy = self.w.cross_covariance(&state_differences, &obs_diff);
 
         // Compute square root innovation covariance
-        let augmented_obs_matrix = stack![ OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),  noise_chol ];
+        let augmented_obs_matrix = stack![
+            OMatrix::<N, ZD, Dyn>::from_columns(&obs_diff[1..]) * self.w.W_.sqrt(),
+            noise_chol
+        ];
         let R = augmented_obs_matrix.transpose().qr().unpack_r();
         let mut Sy = R.rows_generic(0, z.shape_generic().0).transpose();
         cholesky_rank_one_update(&mut Sy, &mut obs_diff[0].clone_owned(), self.w.Wc0);
@@ -201,27 +301,26 @@ where
         self.x += &K * (z - predicted_obs_mean);
 
         // Update square root covariance using rank 1 cholesky updates
-        (K * Sy).column_iter_mut().for_each(|mut ki| {
-            cholesky_rank_one_update(&mut self.S, &mut ki, N::one().neg())
-        });
+        (K * Sy)
+            .column_iter_mut()
+            .for_each(|mut ki| cholesky_rank_one_update(&mut self.S, &mut ki, N::one().neg()));
 
         Ok(())
     }
 }
 
-impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserver<N, D, ZD>
-for UnscentedRootState<N, D>
+impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserver<N, D, ZD> for UnscentedRootState<N, D>
 where
     DefaultAllocator: Allocator<D, D>
-    + Allocator<D>
-    + Allocator<ZD>
-    + Allocator<U1, ZD>
-    + Allocator<ZD, D>
-    + Allocator<ZD, Dyn>
-    + Allocator<D, Dyn>
-    + Allocator<D, ZD>
-    + Allocator<ZD, ZD>
-    + Allocator<U1, D>,
+        + Allocator<D>
+        + Allocator<ZD>
+        + Allocator<U1, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD, Dyn>
+        + Allocator<D, Dyn>
+        + Allocator<D, ZD>
+        + Allocator<ZD, ZD>
+        + Allocator<U1, D>,
 {
     /// Unscented state observation with a functional observation model and additive correlate noise.
     fn observe(
@@ -231,14 +330,45 @@ where
         noise: &CorrelatedNoise<N, ZD>,
     ) -> Result<(), &'static str> {
         let mut noise_chol = noise.Q.clone_owned();
-        cholesky_psd(&mut noise_chol).ok_or("observe noise not PSD") ?;
+        cholesky_psd(&mut noise_chol).ok_or("observe noise not PSD")?;
 
         self.observe(z, h, &noise_chol)
     }
 }
 
+impl<N: Copy + FromPrimitive + RealField, D: Dim, ZD: Dim> FunctionalObserverDiagnostics<N, D, ZD>
+    for UnscentedRootState<N, D>
+where
+    DefaultAllocator: Allocator<D, D>
+        + Allocator<D>
+        + Allocator<ZD>
+        + Allocator<U1, ZD>
+        + Allocator<ZD, D>
+        + Allocator<ZD, Dyn>
+        + Allocator<D, Dyn>
+        + Allocator<D, ZD>
+        + Allocator<ZD, ZD>
+        + Allocator<U1, D>,
+{
+    /// Unscented state observation with a functional observation model and additive correlate noise.
+    /// Returns the log-likelihood, innovation, and innovation covariance.
+    fn observe_with_diagnostics(
+        &mut self,
+        z: &OVector<N, ZD>,
+        h: impl Fn(&OVector<N, D>) -> OVector<N, ZD>,
+        noise: &CorrelatedNoise<N, ZD>,
+    ) -> Result<ObserveDiagnostics<N, ZD>, &'static str> {
+        let mut noise_chol = noise.Q.clone_owned();
+        cholesky_psd(&mut noise_chol).ok_or("observe noise not PSD")?;
+
+        self.observe_with_diagnostics_internal(z, h, &noise_chol)
+    }
+}
+
 fn cholesky_psd<N: Copy + FromPrimitive + RealField, D: Dim>(matrix: &mut OMatrix<N, D, D>) -> Option<N>
-where DefaultAllocator: Allocator<D, D> {
+where
+    DefaultAllocator: Allocator<D, D>,
+{
     assert!(matrix.is_square(), "The input matrix must be square.");
 
     let n = matrix.nrows();
@@ -256,8 +386,7 @@ where DefaultAllocator: Allocator<D, D> {
 
         let diag = unsafe { matrix.get_unchecked((j, j)).clone() };
 
-        if let Some(denom) = diag.try_sqrt()
-        {
+        if let Some(denom) = diag.try_sqrt() {
             unsafe {
                 *matrix.get_unchecked_mut((j, j)) = denom.clone();
             }
@@ -266,10 +395,9 @@ where DefaultAllocator: Allocator<D, D> {
             if denom.is_zero() {
                 // Possibly semi-definite, check not negative
                 if col.iter().any(|e| !e.is_zero()) {
-                    return None
+                    return None;
                 }
-            }
-            else {
+            } else {
                 col /= denom;
             }
             continue;
@@ -333,4 +461,3 @@ fn cholesky_rank_one_update<T: Copy + FromPrimitive + RealField, Dm, Sm, Rx, Sx>
         }
     }
 }
-
