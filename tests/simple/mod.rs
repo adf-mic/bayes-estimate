@@ -1,3 +1,4 @@
+///
 /// Simple test with linear models.
 ///
 /// The models are built so that a 2D or 3D state can be tested.
@@ -9,9 +10,8 @@ use nalgebra::{Const, Dim, U1, U2};
 
 use bayes_estimate::models::{KalmanEstimator, KalmanState};
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
+use crate::fat_estimators::*;
 
-use super::fat_estimators::*;
-use super::new_copy;
 
 const DT: f64 = 0.01;
 // Velocity noise, giving mean squared error bound

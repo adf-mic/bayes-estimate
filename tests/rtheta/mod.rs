@@ -9,9 +9,7 @@ use nalgebra::{matrix, OMatrix, OVector, Vector2};
 
 use bayes_estimate::models::{KalmanEstimator, KalmanState};
 use bayes_estimate::noise::{CorrelatedNoise, CoupledNoise};
-
-use super::fat_estimators::*;
-use super::new_copy;
+use crate::fat_estimators::{new_copy, FatEstimator};
 
 const RANGE_NOISE: f64 = 1.;
 const ANGLE_NOISE: f64 = 0.1 * PI / 180.;
