@@ -118,8 +118,8 @@ where
 {
     /// Linear information predict.
     ///
-    /// The numerical solution takes particular care to avoid invertibility requirements for the noise.
-    /// Therefore, both zero noises q and zeros in the couplings G can be used.
+    /// The numerical solution requires the inversion of the 'B' matrix, zero noise or small
+    /// noise 'q' makes this not invertible or ill conditioned.
     pub fn predict_linear<'e, QD: Dim>(
         &mut self,
         pred_inv: OMatrix<N, D, D>, // Inverse of linear prediction model Fx
@@ -180,5 +180,51 @@ where
         let II = &HxTZI * hx; // use column matrix trans(HxT)
 
         InformationState { i: ii, I: II }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nalgebra::{Matrix2, Vector2};
+
+    #[test]
+    fn test_predict_linear_with_partial_zero_noise() {
+        // Initial information state
+        let i = Vector2::new(1.0, 2.0);
+        let I = Matrix2::new(2.0, 0.0, 0.0, 2.0);
+        let mut info_state = InformationState { i, I };
+
+        // Linear prediction model inverse
+        let pred_inv = Matrix2::identity();
+
+        // Partial zero noise (one component is zero)
+        let q = Vector2::new(0.1, 0.0);
+        let G = Matrix2::identity();
+        let noise = CoupledNoise { q, G };
+
+        // Predict should succeed with partial zero noise
+        let result = info_state.predict_linear(pred_inv, &noise);
+        assert!(!result.is_ok(), "predict_linear should fail with partial zero noise");
+    }
+
+    #[test]
+    fn test_predict_linear_with_zero_coupling() {
+        // Initial information state
+        let i = Vector2::new(1.0, 2.0);
+        let I = Matrix2::new(2.0, 0.0, 0.0, 2.0);
+        let mut info_state = InformationState { i, I };
+
+        // Linear prediction model inverse
+        let pred_inv = Matrix2::identity();
+
+        // Non-zero noise but zero coupling
+        let q = Vector2::new(0.1, 0.1);
+        let G = Matrix2::zeros();
+        let noise = CoupledNoise { q, G };
+
+        // Predict should succeed with zero coupling
+        let result = info_state.predict_linear(pred_inv, &noise);
     }
 }

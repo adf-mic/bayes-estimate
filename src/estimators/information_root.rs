@@ -267,12 +267,10 @@ where
         A.generic_view_mut((x_size.value(), x_size.value()), (z_size, Const::<1>))
             .copy_from(&(noise_inv * z));
 
-        // Calculate factorisation so we have and upper triangular R
-        let qr = QR::new(A);
-        // Extract the roots
-        let r = qr.r();
+        // Calculate QR factorization (upper triangular)
+        let r = QR::new(A).r();
 
-        // Extract the roots
+        // Extract new root state
         self.R.copy_from(&r.generic_view((0, 0), (x_size, x_size)));
         self.r
             .copy_from(&r.generic_view((0, x_size.value()), (x_size, Const::<1>)));
